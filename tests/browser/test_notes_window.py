@@ -81,6 +81,9 @@ def test_notes_are_listed_written_in_place_and_drawn(make_page, argus):
 
         # The path to hand an agent.
         assert page.eval(f"{APP}.querySelector('.nspath').textContent.replace(/\\u200E/g, '')") == str(where / "note-1.md")
+        # The diagram's save lands before the folder goes: removed under it, the write was a 500 (WebKit, 2026-11-30).
+        eventually(lambda: "block-beta" in (where / "note-1.md").read_text(), timeout=10, what="the diagram saved")
+        page.wait(f"{APP}.querySelector('.nsstate').textContent === 'saved'", timeout=5)
     finally:
         shutil.rmtree(where, ignore_errors=True)
 
