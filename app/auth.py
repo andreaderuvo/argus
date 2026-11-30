@@ -199,10 +199,12 @@ def is_protected(path: str) -> bool:
     return any(path == p or path.startswith(p + "/") for p in PROTECTED_PREFIXES)
 
 
-# Managing devices is the one thing the master token keeps to itself.
-MASTER_PATHS = ("/api/devices", "/api/journal", "/api/ssh/authorize", "/api/ssh/setup", "/api/sync/keys", "/api/computers/keys")   # a key added gives a shell here
+# Managing devices is the one thing the master token keeps to itself. Sync keys are not on the list: a device may
+# make one, and it goes when that device is revoked (or, for argus-bridge's own window, its computer forgotten) —
+# syncapi.make_key records who made it ("HTTP 403" from argus-bridge's window, 2026-11-30).
+MASTER_PATHS = ("/api/devices", "/api/journal", "/api/ssh/authorize", "/api/ssh/setup", "/api/computers/keys")   # a key added gives a shell here
 MASTER_PREFIX = "/api/devices/"
-MASTER_PREFIXES = (MASTER_PREFIX, "/api/sync/keys/")
+MASTER_PREFIXES = (MASTER_PREFIX,)
 # What an argus-bridge key reaches: its own folder, through these, and nothing else.
 SYNC_PREFIX = "/api/sync/"
 

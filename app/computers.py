@@ -996,6 +996,8 @@ async def forget(request: Request, ident: str) -> dict:
     gone = next(k for k in keys if k["id"] == one.key_id)
     save(store, [k for k in keys if k["id"] != one.key_id])
     drop_window_key(request.app, gone)        # its Argus window is signed out with it
+    from . import syncapi
+    syncapi.revoke_made_by(request.app.state.sync_store, "computer", gone["id"])   # and the sync keys made in it
     await give_back(one, "key taken back")
     if one.server is not None:
         one.server.close()

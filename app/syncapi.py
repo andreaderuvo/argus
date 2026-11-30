@@ -88,7 +88,7 @@ def public(keys: list[dict]) -> list[dict]:
     return [{k: v for k, v in key.items() if k != "hash"} for key in keys]
 
 
-def add(store: Path, path: Path, name: str, write: bool) -> tuple[dict, str]:
+def add(store: Path, path: Path, name: str, write: bool, by: dict | None = None) -> tuple[dict, str]:
     keys = load(store)
     if len(keys) >= MAX_KEYS:
         raise SyncKeyError(f"{MAX_KEYS} sync keys already — take one back first")
@@ -96,6 +96,8 @@ def add(store: Path, path: Path, name: str, write: bool) -> tuple[dict, str]:
     entry = {"id": secrets.token_hex(6), "name": devices.tidy_name(name) or path.name or "argus-bridge",
              "path": str(path), "write": bool(write), "created": int(time.time()), "last_seen": None,
              "hash": devices.fingerprint(plain)}
+    if by:
+        entry["by"] = by                         # made with a device's key: taken back with that device
     keys.append(entry)
     save(store, keys)
     return entry, plain
@@ -108,6 +110,18 @@ def revoke(store: Path, key_id: str) -> dict:
         raise SyncKeyError("no such sync key")
     save(store, [k for k in keys if k["id"] != key_id])
     return gone
+
+
+def revoke_made_by(store: Path | None, kind: str, ident: str) -> int:
+    """Every key made through a device (kind "device") or argus-bridge's window of a computer ("computer"), taken
+    back with it: a lost phone, once revoked, leaves no folder open behind it."""
+    if not store or not ident:
+        return 0
+    keys = load(store)
+    keeping = [k for k in keys if (k.get("by") or {}).get(kind) != ident]
+    if len(keeping) != len(keys):
+        save(store, keeping)
+    return len(keys) - len(keeping)
 
 
 def matching(store: Path | None, presented: str) -> dict | None:
@@ -425,8 +439,17 @@ async def make_key(request: Request) -> dict:
     base = str(body.get("base") or "").rstrip("/")
     if not re.fullmatch(r"https?://[\w.:\[\]-]+(/proxy/\d+)?", base):
         raise ApiError(400, "base: the address this page was opened at")
+    by = None
+    device = request.scope.get("argus_device")
+    if device:
+        # argus-bridge's window holds a device key minted anew at every Open: what it makes belongs to its computer.
+        from . import computers
+        owner = next((k for k in computers.load(request.app.state.computer_store)
+                      if k.get("window_device") == device.get("id")), None)
+        by = {"computer": owner["id"]} if owner else {"device": device.get("id")}
     try:
-        entry, plain = add(request.app.state.sync_store, folder, str(body.get("name") or folder.name), bool(body.get("write", True)))
+        entry, plain = add(request.app.state.sync_store, folder, str(body.get("name") or folder.name),
+                           bool(body.get("write", True)), by)
     except SyncKeyError as e:
         raise ApiError(400, str(e)) from None
     return {"key": public([entry])[0], "token": plain, "link": pair_link(base, plain, entry["name"]),

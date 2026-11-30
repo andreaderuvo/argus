@@ -2994,6 +2994,7 @@ def create_app(cfg: Config) -> FastAPI:
             gone = devices.revoke(request.app.state.devices, device_id)
         except devices.DeviceError as e:
             raise ApiError(404, str(e)) from e
+        syncapi.revoke_made_by(request.app.state.sync_store, "device", device_id)   # the folders it opened, shut
         return {"revoked": gone["name"]}
 
     @app.delete("/api/journal", tags=["Setup"], summary="Empty the journal, or the old part of it")

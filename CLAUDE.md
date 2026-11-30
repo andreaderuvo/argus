@@ -857,6 +857,9 @@ fails if it comes back. Before adding anything, keep these true:
   Given only to the computer itself: its bridge connected and the request from the bridge's own address
   (`Link.address`); the bridge taken over from another address while still connected rings `asking`. argus-bridge
   0.1.32 keeps the `ac_` key in the system's keychain, the file holding no secret.
+  A device key may make sync keys (2026-11-30: *Make the link* was 403 in that window): `by` records the device,
+  or the computer when it is a window key (they rotate at each Open); revoking the device / forgetting the computer
+  takes them back (`syncapi.revoke_made_by`).
 - **A browser is remembered by the server too** (`/api/remember`, in the auth gate, `tests/test_remember.py`).
   localStorage is the page's copy, and a phone loses it (Safari clears script storage after
   seven days away; a link opened from a chat lands in that app's own browser). After a token

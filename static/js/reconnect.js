@@ -482,7 +482,11 @@ export async function api(path, init) {
   if (r.status === 401) { signOut(); throw new Error('unauthorized'); }
   if (!r.ok) {
     let msg = `HTTP ${r.status}`;
-    try { msg = (await r.json()).error || msg; } catch { /* not JSON */ }
+    // JSON {error}, else a refusal in plain words (the auth gate's) — never a bare "HTTP 403" when a reason came.
+    try {
+      const text = (await r.text()).trim();
+      try { msg = JSON.parse(text).error || msg; } catch { if (text && text.length < 300 && !text.startsWith('<')) msg = text; }
+    } catch { /* no body */ }
     const e = new Error(msg); e.status = r.status; throw e;
   }
   return r;

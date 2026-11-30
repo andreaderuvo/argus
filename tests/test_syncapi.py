@@ -136,3 +136,38 @@ def test_a_burst_of_deletes_is_refused(tmp_path):
     assert codes[:syncapi.DELETE_BURST] == [200] * syncapi.DELETE_BURST
     assert set(codes[syncapi.DELETE_BURST:]) == {409}
     assert len(list(folder.iterdir())) == 5, "the rest stays"
+
+
+def test_a_device_may_make_a_sync_key_and_revoking_it_takes_the_key_back(tmp_path):
+    """argus-bridge's own window signs in with a device key, and "Make the link" answered 403 (2026-11-30)."""
+    c, root = make(tmp_path)
+    m = {"authorization": "Bearer " + MASTER}
+    dev = c.post("/api/devices", json={"name": "phone"}, headers=m).json()
+    d = {"authorization": "Bearer " + dev["token"]}
+    said = c.post("/api/sync/keys", json={"path": str(root / "data"), "base": "http://box:8090"}, headers=d)
+    assert said.status_code == 200, said.text
+    h = {"authorization": "Bearer " + said.json()["token"]}
+    assert c.get("/api/sync/hello", headers=h).status_code == 200
+    assert c.get("/api/sync/keys", headers=d).json()["keys"][0]["by"] == {"device": dev["device"]["id"]}
+    # Still the master's alone: devices themselves.
+    assert c.post("/api/devices", json={"name": "other"}, headers=d).status_code == 403
+    c.delete(f"/api/devices/{dev['device']['id']}", headers=m)
+    assert c.get("/api/sync/hello", headers=h).status_code == 401, "a revoked device leaves no folder open"
+
+
+def test_a_key_made_in_argus_bridges_window_belongs_to_its_computer(tmp_path):
+    """That window's device key is minted anew at every Open: the sync key outlives it, and goes with the computer."""
+    c, root = make(tmp_path)
+    m = {"authorization": "Bearer " + MASTER}
+    dev = c.post("/api/devices", json={"name": "Mac (argus-bridge)"}, headers=m).json()
+    store = c.app.state.computer_store
+    store.parent.mkdir(parents=True, exist_ok=True)
+    store.write_text(json.dumps({"keys": [{"id": "pc1", "name": "Mac", "hash": "x", "window_device": dev["device"]["id"]}]}))
+    said = c.post("/api/sync/keys", json={"path": str(root / "data"), "base": "http://box:8090"},
+                  headers={"authorization": "Bearer " + dev["token"]}).json()
+    assert said["key"]["by"] == {"computer": "pc1"}
+    c.delete(f"/api/devices/{dev['device']['id']}", headers=m)            # the window opened again
+    h = {"authorization": "Bearer " + said["token"]}
+    assert c.get("/api/sync/hello", headers=h).status_code == 200
+    assert syncapi.revoke_made_by(c.app.state.sync_store, "computer", "pc1") == 1
+    assert c.get("/api/sync/hello", headers=h).status_code == 401
