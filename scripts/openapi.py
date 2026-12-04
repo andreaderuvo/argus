@@ -26,7 +26,19 @@ OUT = Path(__file__).resolve().parent.parent / "docs" / "openapi.json"
 def spec() -> dict:
     # A throwaway config: the description depends on the routes, not on this machine.
     app = create_app(Config(token="x" * 64, roots=[Path("/")]))
-    return app.openapi()
+    return steady(app.openapi())
+
+
+def steady(node):
+    """The same spec whatever FastAPI wrote it: 0.165 adds `format: binary` beside `contentMediaType`, which says
+    the same thing (OpenAPI 3.1), and the published file changed with the library rather than with the routes."""
+    if isinstance(node, dict):
+        if "contentMediaType" in node and node.get("format") == "binary":
+            node = {k: v for k, v in node.items() if k != "format"}
+        return {k: steady(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [steady(v) for v in node]
+    return node
 
 
 def main() -> int:
