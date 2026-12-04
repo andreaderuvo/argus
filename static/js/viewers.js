@@ -1073,6 +1073,23 @@ export function focusDesk(ws, spaces, activate, drawTabs) {
   toast(t('{n} desks moved to the rail — {name} on its own now', { n: parked.length, name: ws.name }));
 }
 
+/** Everything to the right of a desk in the strip goes to the rail: a browser's "close tabs to the
+ *  right", except nothing is closed — each one waits in the rail, a click away. Pinned desks stay,
+ *  as a browser keeps its pinned tabs. If the desk on screen is one of them, this one takes over. */
+export function awayToTheRight(ws, spaces, activate, drawTabs) {
+  const parked = rightOf(ws, spaces);
+  if (!parked.length) return;
+  if (parked.some((w) => w.id === prefs.ws)) activate(ws.id);
+  for (const other of parked) other.hidden = true;
+  savePrefs();
+  drawTabs();
+  paintRailDesks();
+  toast(t('{n} desks moved to the rail', { n: parked.length }));
+}
+
+/** The desks drawn to the right of `ws` that would go: visible, not pinned. */
+export const rightOf = (ws, spaces) => spaces.slice(spaces.indexOf(ws) + 1).filter((w) => !w.hidden && !w.pinned);
+
 export function toggleStrips() {
   prefs.docWhere = !strips();
   savePrefs();

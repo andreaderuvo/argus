@@ -13,6 +13,8 @@ export const ICONS = {
   // Put away. A line along the bottom, which is what the underscore on every window
   // manager's minimise button has meant for thirty years.
   away: 'M5 18.5h14',
+  // Put away the ones on the right: the same line under an arrow pointing to them.
+  awayright: 'M5 18.5h14M6 10h11M13.5 6.5 17 10l-3.5 3.5',
   // Select all: a dashed box round everything, which is what a marquee round a whole page
   // looks like the moment before you let go.
   selectall: 'M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8.5 12h7',

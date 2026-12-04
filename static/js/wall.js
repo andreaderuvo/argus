@@ -22,7 +22,7 @@ import { attachTerminal, openLocated } from '/js/termpaths.js';
 import { redressTerminals } from '/js/theme.js';
 import { loadThemes } from '/js/themepicker.js';
 import { MIN_H, MIN_W, aeroZone, arrived, attachBrowser, attachNote, attachRun, attachTray, attachViewer, attachWeb, createSession, deskLinks, dockZone, gapZone, nextWindowId, noteLinks, openWindow, place, quickShell, resizable, runs, setTrayTally, shellQuote, showGhost, showGuides, snapLines, snapTo, specId, workspaces } from '/js/tray.js';
-import { focusDesk, putDeskAway } from '/js/viewers.js';
+import { awayToTheRight, focusDesk, putDeskAway, rightOf } from '/js/viewers.js';
 import { duration } from '/js/vitals.js';
 import { t } from '/js/words.js';
 // </imports>
@@ -1448,6 +1448,10 @@ export async function screenWall() {
     if (!ws.hidden && spaces.filter((w) => !w.hidden).length > 1) {
       item('away', t('Put it away'), () => putDeskAway(ws, spaces, activate, drawTabs));
       item('maximise', t('Put the others away'), () => focusDesk(ws, spaces, activate, drawTabs));
+    }
+    const right = rightOf(ws, spaces);
+    if (!ws.hidden && right.length) {
+      item('awayright', t('Put away the {n} on the right', { n: right.length }), () => awayToTheRight(ws, spaces, activate, drawTabs));
     }
     item('pin', ws.pinned ? t('Unpin') : t('Pin to the front'), () => {
       ws.pinned = !ws.pinned;

@@ -2116,6 +2116,8 @@
   "{n} h ago": "hace {n} h",
   "{n} min ago": "hace {n} min",
   "Sync button on paths": "Botón de sincronizar en las rutas",
-  "a path under the mouse in a terminal offers its folder to argus-bridge": "una ruta bajo el ratón en un terminal ofrece su carpeta a argus-bridge"
+  "a path under the mouse in a terminal offers its folder to argus-bridge": "una ruta bajo el ratón en un terminal ofrece su carpeta a argus-bridge",
+  "Put away the {n} on the right": "Guarda los {n} de la derecha",
+  "{n} desks moved to the rail": "{n} escritorios movidos a la barra lateral"
  }
 }

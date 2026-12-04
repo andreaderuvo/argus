@@ -322,6 +322,7 @@ Rules the tests enforce (`tests/test_modules.py`), each learnt the hard way duri
   (`arrange` filters hidden windows and leaves the dock's strip free), still running — a terminal's
   relayout skips a zero-size box, so tmux is never told it shrank. A chip (colour, kind, name; amber when
   its agent waits, counts.js) or `raiseWindow` (the rail, the window list, a path clicked) brings it back.
+- **Put away the ones on the right** (viewers.js `awayToTheRight`/`rightOf`, the tab menu; tests/browser/test_away_right.py): a browser's "close tabs to the right", except every desk goes to the rail (`hidden`), a click away. Pinned desks stay; if the desk on screen is one of them, the one whose menu it was takes over.
 - **Each `.deck` is `isolation: isolate`.** A window's z-index grows by one per raise with no
   ceiling, and outranked the desk card and every overlay on the page; contained, it cannot.
 - **Desk tabs drag to reorder, and pin.** `reorderTab()` starts only once the pointer has

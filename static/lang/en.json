@@ -2116,6 +2116,8 @@
   "{n} h ago": "{n} h ago",
   "{n} min ago": "{n} min ago",
   "Sync button on paths": "Sync button on paths",
-  "a path under the mouse in a terminal offers its folder to argus-bridge": "a path under the mouse in a terminal offers its folder to argus-bridge"
+  "a path under the mouse in a terminal offers its folder to argus-bridge": "a path under the mouse in a terminal offers its folder to argus-bridge",
+  "Put away the {n} on the right": "Put away the {n} on the right",
+  "{n} desks moved to the rail": "{n} desks moved to the rail"
  }
 }
