@@ -87,7 +87,7 @@ CATALOG: dict[str, list[dict]] = {
         {"id": "model", "kind": "text", "label": "Model", "placeholder": "its default",
          "flag": "--model", "needs": ["--model"]},
     ],
-    # Google's Antigravity CLI, from its reference (antigravity.google/docs/cli/reference/, 2026-12-07).
+    # Google's Antigravity CLI, from its reference (antigravity.google/docs/cli/reference/) and agy 1.5.25's --help.
     "agy": [
         {"id": "permissions", "kind": "choice", "label": "What it may do without asking", "choices": [
             {"value": "ask", "label": "ask before acting", "flags": []},
@@ -106,7 +106,7 @@ CATALOG: dict[str, list[dict]] = {
         {"id": "effort", "kind": "choice", "label": "How hard it thinks", "choices": [
             {"value": "", "label": "its default", "flags": []},
             *({"value": v, "label": v, "flags": ["--effort", v], "needs": ["--effort"]}
-              for v in ("low", "medium", "high", "max")),
+              for v in ("low", "medium", "high", "xhigh", "max")),
         ]},
         {"id": "continue", "kind": "toggle", "label": "Continue the last conversation in this folder",
          "flags": ["--continue"], "needs": ["--continue"]},
