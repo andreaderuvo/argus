@@ -14,6 +14,12 @@ agent keeps it, exactly as answering the question would:
 
 Both are best effort: if a file cannot be read, the agent asks, as before — and since the first
 prompt now travels on the agent's command line rather than being typed, answering it is enough.
+
+Every agent Argus starts or restarts too (2026-12-07: "when we restart Claude I have to press yes, I trust the
+folder — not automatic at all"): `launch.start`/`respawn` call `before_start`, which `main` points here, unless
+Settings → Agents → *Trust the folder an agent starts in* is off (`trustFolders`). Gemini keeps its answer in
+`~/.gemini/trustedFolders.json`. Measured on Claude 2.1.337 with an isolated config: a folder marked so opens
+with no question, the home folder included, and so does everything under a trusted folder.
 """
 
 from __future__ import annotations
@@ -23,15 +29,31 @@ import os
 from pathlib import Path
 
 
-def trust(folder: str, program: str, home: Path | None = None) -> bool:
-    """Record `folder` as trusted for `program` ('claude' or 'codex'). Returns whether it wrote."""
+PREF = "trustFolders"          # Settings → Agents; missing means on
+
+
+def wanted(prefs_doc: dict | None) -> bool:
+    """Whether Argus trusts the folder of an agent it starts: on unless the person turned it off."""
+    if os.environ.get("ARGUS_TRUST_FOLDERS") == "off":
+        return False
+    return (prefs_doc or {}).get(PREF) is not False
+
+
+def trust(folder: str, program: str, home: Path | None = None, env: dict | None = None) -> bool:
+    """Record `folder` as trusted for `program` ('claude', 'codex' or 'gemini'). Returns whether it wrote."""
+    env = os.environ if env is None else env
     home = home or Path.home()
     folder = str(Path(folder).resolve())
+    program = os.path.basename(program or "")
     try:
         if program == "codex":
-            return _codex(home / ".codex" / "config.toml", folder)
+            base = Path(env["CODEX_HOME"]) if env.get("CODEX_HOME") else home / ".codex"
+            return _codex(base / "config.toml", folder)
         if program == "claude":
-            return _claude(home / ".claude.json", folder)
+            base = Path(env["CLAUDE_CONFIG_DIR"]) if env.get("CLAUDE_CONFIG_DIR") else home
+            return _claude(base / ".claude.json", folder)
+        if program == "gemini":
+            return _gemini(home / ".gemini" / "trustedFolders.json", folder)
     except (OSError, ValueError):
         return False
     return False
@@ -53,18 +75,39 @@ def _codex(conf: Path, folder: str) -> bool:
 
 
 def _claude(state: Path, folder: str) -> bool:
-    if not state.exists():
-        return False
-    doc = json.loads(state.read_text())
-    projects = doc.setdefault("projects", {})
-    entry = projects.setdefault(folder, {})
-    if entry.get("hasTrustDialogAccepted"):
-        return False
-    entry["hasTrustDialogAccepted"] = True
-    tmp = state.with_name(state.name + ".argus-tmp")
+    # Every running Claude rewrites this file: replaced only if nobody wrote it since it was read,
+    # else read again — or a Claude's write in between would be undone by ours.
+    for _ in range(5):
+        if not state.exists():
+            return False
+        read_at = state.stat().st_mtime_ns
+        doc = json.loads(state.read_text())
+        projects = doc.setdefault("projects", {})
+        entry = projects.setdefault(folder, {})
+        if entry.get("hasTrustDialogAccepted"):
+            return False
+        entry["hasTrustDialogAccepted"] = True
+        tmp = state.with_name(state.name + ".argus-tmp")
+        tmp.write_text(json.dumps(doc, indent=2))
+        os.chmod(tmp, state.stat().st_mode & 0o777)
+        if state.stat().st_mtime_ns != read_at:
+            tmp.unlink()
+            continue
+        tmp.replace(state)
+        return True
+    return False
+
+
+def _gemini(path: Path, folder: str) -> bool:
+    if not path.parent.is_dir():
+        return False                           # no Gemini set up here
+    doc = json.loads(path.read_text()) if path.exists() else {}
+    if not isinstance(doc, dict) or folder in doc:
+        return False                           # trusted or not, that is the person's own answer
+    doc[folder] = "TRUST_FOLDER"
+    tmp = path.with_name(path.name + ".argus-tmp")
     tmp.write_text(json.dumps(doc, indent=2))
-    os.chmod(tmp, state.stat().st_mode & 0o777)
-    tmp.replace(state)
+    tmp.replace(path)
     return True
 
 

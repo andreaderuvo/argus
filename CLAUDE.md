@@ -442,6 +442,7 @@ Rules the tests enforce (`tests/test_modules.py`), each learnt the hard way duri
   (it would stop mid-work; `force`) or `{ask: fresh}` (id unknown, a new conversation; `fresh`) with 200.
   In every agent window's ⋮ (shown where agentStates has the session), in the plugin dialog for Codex
   sessions behind (Codex has no reload), and to agents as the consent action `restart_agent`.
+- **The folder of every agent Argus starts is trusted first** (`app/trust.py`, `launch.before_start` set by `main`, Settings → Agents `prefs.trustFolders`, `ARGUS_TRUST_FOLDERS=off`; tests/test_trust.py). Before `launch.start`/`respawn` (new session, restart, brought back, team) the answer to "do you trust this folder?" is written where the agent keeps it: Claude `projects[<folder>].hasTrustDialogAccepted` in `~/.claude.json` (or `$CLAUDE_CONFIG_DIR`; replaced only if no running Claude wrote it since the read), Codex `[projects."<folder>"]` in config.toml (or `$CODEX_HOME`; an existing answer kept), Gemini `~/.gemini/trustedFolders.json`. Only for an agent already set up here. Measured on Claude 2.1.337, isolated config, through `script` (no keys sent): a folder marked so opens with no question, the home folder too, and everything under a trusted folder is trusted.
 - **A screen that awaits before appending checks `renderSeq`** (router.js): two overlapping
   renders both emptied the view first and both appended, and Sessions showed twice.
 

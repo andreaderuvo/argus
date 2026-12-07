@@ -395,7 +395,22 @@ def pane_command(name: str, folder: str | None, command: str) -> list[str]:
     return ["sh", "-c", f'exec "${{SHELL:-/bin/sh}}" -l -c {shell_quote(line)}']
 
 
+# Called with (program, folder) just before an agent is started or restarted: `main` points it at
+# trust.py, so the agent does not stop at "do you trust this folder?". None in the tests' apps.
+before_start = None
+
+
+def _before(folder: str | None, command: str) -> None:
+    if before_start and folder and command:
+        from .agentflags import program_of
+        try:
+            before_start(program_of(command), folder)
+        except Exception:                      # noqa: BLE001 — never a reason not to start it
+            pass
+
+
 def start(sock: tmux.Socket, name: str, folder: str | None, command: str) -> None:
+    _before(folder, command)
     argv = ["tmux", *sock.args(), "new-session", "-d", "-s", name]
     if folder:
         argv += ["-c", folder]
@@ -406,6 +421,7 @@ def respawn(sock: tmux.Socket, name: str, folder: str | None, command: str) -> N
     """The same session, its program ended and `command` started in its place — exactly as `start`
     would start it: the login shell, the folder, Argus's tools on the PATH. The session, its
     window, its place on every desk stay; only what runs in its pane is new."""
+    _before(folder, command)
     argv = ["tmux", *sock.args(), "respawn-pane", "-k", "-t", f"={name}:"]
     if folder:
         argv += ["-c", folder]

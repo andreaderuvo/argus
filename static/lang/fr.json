@@ -2118,6 +2118,8 @@
   "Sync button on paths": "Bouton de synchro sur les chemins",
   "a path under the mouse in a terminal offers its folder to argus-bridge": "un chemin sous la souris dans un terminal propose son dossier à argus-bridge",
   "Put away the {n} on the right": "Ranger les {n} à droite",
-  "{n} desks moved to the rail": "{n} bureaux déplacés dans la barre latérale"
+  "{n} desks moved to the rail": "{n} bureaux déplacés dans la barre latérale",
+  "Trust the folder an agent starts in": "Faire confiance au dossier où démarre un agent",
+  "when Argus starts or restarts Claude, Codex or Gemini, it does not stop at “Do you trust this folder?”": "quand Argus démarre ou redémarre Claude, Codex ou Gemini, il ne s’arrête pas à « Faites-vous confiance à ce dossier ? »"
  }
 }

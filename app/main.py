@@ -561,6 +561,16 @@ async def backup_now(app: FastAPI, due_only: bool = False) -> dict | None:
         return report
 
 
+def trust_before_start(app: FastAPI, program: str | None, folder: str) -> None:
+    """The folder of an agent about to start, trusted in that agent — unless Settings says not to."""
+    try:
+        _, doc = prefs.load(app.state.prefs)
+    except Exception:                          # noqa: BLE001 — unreadable prefs: the default, on
+        doc = {}
+    if trust.wanted(doc):
+        trust.trust(folder, program or "")
+
+
 @contextlib.asynccontextmanager
 async def announcing(app: FastAPI):
     """Announce this machine to a board, if it has been told about one."""
@@ -575,6 +585,7 @@ async def announcing(app: FastAPI):
     # tests build apps by the dozen and must not start a watcher for each.
     if app.state.agents.always:
         app.state.agents.wake()
+        launch.before_start = lambda program, folder: trust_before_start(app, program, folder)
         registering = asyncio.create_task(keeping_the_register(app))
         directing = asyncio.create_task(directing_teams(app))
         copying = asyncio.create_task(backing_up(app))

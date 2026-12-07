@@ -65,3 +65,72 @@ def test_stop_can_end_every_session_of_the_team(tmp_path, monkeypatch):
     said = c.post(f"/api/teams/{team['id']}/stop", json={"kill": True}).json()
     assert said["team"]["status"] == "stopped" and sorted(said["ended"]) == ["t-check", "t-executor"]
     assert sorted(killed) == ["=t-check", "=t-executor"]
+
+
+def test_gemini_gets_the_folder_as_trusted_only_where_gemini_is_set_up(tmp_path):
+    folder = tmp_path / "work"
+    folder.mkdir()
+    assert trust.trust(str(folder), "gemini", tmp_path) is False, "no ~/.gemini: nothing made"
+    (tmp_path / ".gemini").mkdir()
+    (tmp_path / ".gemini" / "trustedFolders.json").write_text('{"/elsewhere": "DO_NOT_TRUST"}')
+    assert trust.trust(str(folder), "/opt/bin/gemini", tmp_path) is True, "a program by its path too"
+    said = json.loads((tmp_path / ".gemini" / "trustedFolders.json").read_text())
+    assert said == {"/elsewhere": "DO_NOT_TRUST", str(folder.resolve()): "TRUST_FOLDER"}
+    assert trust.trust(str(folder), "gemini", tmp_path) is False
+
+
+def test_claude_and_codex_follow_their_config_folders_when_moved(tmp_path):
+    cfg = tmp_path / "claude-cfg"
+    cfg.mkdir()
+    (cfg / ".claude.json").write_text("{}")
+    (tmp_path / "codex-home").mkdir()
+    env = {"CLAUDE_CONFIG_DIR": str(cfg), "CODEX_HOME": str(tmp_path / "codex-home")}
+    assert trust.trust(str(tmp_path), "claude", tmp_path / "nohome", env) is True
+    assert json.loads((cfg / ".claude.json").read_text())["projects"][str(tmp_path.resolve())]["hasTrustDialogAccepted"]
+    assert trust.trust(str(tmp_path), "codex", tmp_path / "nohome", env) is True
+    assert "trust_level" in (tmp_path / "codex-home" / "config.toml").read_text()
+
+
+def test_a_claude_writing_its_file_meanwhile_is_not_undone(tmp_path, monkeypatch):
+    state = tmp_path / ".claude.json"
+    state.write_text(json.dumps({"numStartups": 1}))
+    real = trust.os.chmod
+    wrote = []
+
+    def claude_writes_in_between(path, mode):
+        real(path, mode)
+        if not wrote:                          # a running Claude saves its own copy right then
+            wrote.append(1)
+            state.write_text(json.dumps({"numStartups": 2}))
+            import os
+            os.utime(state, ns=(1, 1))
+    monkeypatch.setattr(trust.os, "chmod", claude_writes_in_between)
+    assert trust.trust(str(tmp_path), "claude", tmp_path) is True
+    doc = json.loads(state.read_text())
+    assert doc["numStartups"] == 2, "its write kept"
+    assert doc["projects"][str(tmp_path.resolve())]["hasTrustDialogAccepted"] is True
+    assert not list(tmp_path.glob("*.argus-tmp"))
+
+
+def test_the_switch_in_settings(monkeypatch):
+    monkeypatch.delenv("ARGUS_TRUST_FOLDERS", raising=False)
+    assert trust.wanted({}) and trust.wanted(None) and trust.wanted({"trustFolders": True})
+    assert not trust.wanted({"trustFolders": False})
+    monkeypatch.setenv("ARGUS_TRUST_FOLDERS", "off")
+    assert not trust.wanted({})
+
+
+def test_every_start_and_restart_asks_for_the_folder_to_be_trusted_first(monkeypatch):
+    from app import launch
+    seen, ran = [], []
+    monkeypatch.setattr(launch, "before_start", lambda program, folder: seen.append((program, folder)))
+    monkeypatch.setattr(launch.tmux, "run", lambda argv: ran.append(argv))
+    sock = launch.tmux.Socket.new("argus-never-started")
+    launch.start(sock, "s1", "/work/a", "conda activate x && claude --model opus")
+    launch.respawn(sock, "s1", "/work/b", "codex resume 019f")
+    launch.start(sock, "s2", None, "claude")
+    assert seen == [("claude", "/work/a"), ("codex", "/work/b")], "no folder: nothing to trust"
+    assert len(ran) == 3, "and each was started"
+    monkeypatch.setattr(launch, "before_start", lambda program, folder: 1 / 0)
+    launch.start(sock, "s3", "/work/c", "claude")
+    assert len(ran) == 4, "a failure to trust never stops the start"

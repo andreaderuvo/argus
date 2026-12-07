@@ -977,7 +977,12 @@ export async function screenSettings() {
     wiringRows(), pluginRows(), bellRow(),
   );
 
-  wrap.append(group(t('Agents')), withoutAskingRows());
+  wrap.append(group(t('Agents')),
+    // Claude, Codex and Gemini ask once per folder whether to trust it; an agent Argus started or
+    // restarted sat at that question until someone said yes. On, Argus answers it first (app/trust.py).
+    toggle(t('Trust the folder an agent starts in'), t('when Argus starts or restarts Claude, Codex or Gemini, it does not stop at “Do you trust this folder?”'),
+      () => prefs.trustFolders !== false, (v) => { prefs.trustFolders = v; }),
+    withoutAskingRows());
   // Your Mac or PC, linked through argus-bridge: a terminal on it, its browser for agents, actions.
   wrap.append(group(t('Computers')), computerRows());
   wrap.append(group(t('Backup')), backupRows());
