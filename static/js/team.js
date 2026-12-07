@@ -30,7 +30,7 @@ const ALONE = {
   // agent's own option (agentflags.py) — only where that agent's version offers it.
   ask: {},
   edit: { claude: 'edits', codex: 'workspace' },
-  everything: { claude: 'skip', codex: 'yolo', gemini: 'yolo' },
+  everything: { claude: 'skip', codex: 'yolo', gemini: 'yolo', agy: 'skip' },
 };
 
 // The models shown before "more…": what most goals need.

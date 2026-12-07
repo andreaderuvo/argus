@@ -87,6 +87,30 @@ CATALOG: dict[str, list[dict]] = {
         {"id": "model", "kind": "text", "label": "Model", "placeholder": "its default",
          "flag": "--model", "needs": ["--model"]},
     ],
+    # Google's Antigravity CLI, from its reference (antigravity.google/docs/cli/reference/, 2026-12-07).
+    "agy": [
+        {"id": "permissions", "kind": "choice", "label": "What it may do without asking", "choices": [
+            {"value": "ask", "label": "ask before acting", "flags": []},
+            {"value": "edits", "label": "edit files freely, ask before running commands",
+             "flags": ["--mode", "accept-edits"], "needs": ["--mode", "accept-edits"]},
+            {"value": "plan", "label": "plan only: read and propose, change nothing",
+             "flags": ["--mode", "plan"], "needs": ["--mode", "plan"]},
+            {"value": "auto", "label": "decide for itself what is safe to do",
+             "flags": ["--mode", "auto"], "needs": ["--mode", "auto"]},
+            {"value": "skip", "label": "everything, no questions (--dangerously-skip-permissions)",
+             "flags": ["--dangerously-skip-permissions"], "needs": ["--dangerously-skip-permissions"],
+             "danger": True},
+        ]},
+        {"id": "model", "kind": "text", "label": "Model", "placeholder": "its default (agy models lists them)",
+         "flag": "--model", "needs": ["--model"]},
+        {"id": "effort", "kind": "choice", "label": "How hard it thinks", "choices": [
+            {"value": "", "label": "its default", "flags": []},
+            *({"value": v, "label": v, "flags": ["--effort", v], "needs": ["--effort"]}
+              for v in ("low", "medium", "high", "max")),
+        ]},
+        {"id": "continue", "kind": "toggle", "label": "Continue the last conversation in this folder",
+         "flags": ["--continue"], "needs": ["--continue"]},
+    ],
 }
 
 _helps: dict[str, tuple[float, str]] = {}      # program -> (when asked, its --help)

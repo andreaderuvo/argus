@@ -143,8 +143,8 @@ function markOldPlugin(win, st) {
 /** Which agent a window holds, and on which model and effort, beside its name: "an icon of the agent on the
  *  title bar, so one sees at a glance what is being used, which model and which effort" (2026-11-19). The model
  *  and effort are what its transcript says now (app/agentlook.py), so a /model inside the session shows too. */
-const AGENT_ICON = { claude: 'agentClaude', codex: 'agentCodex', gemini: 'agentGemini' };
-const AGENT_NAME = { claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini' };
+const AGENT_ICON = { claude: 'agentClaude', codex: 'agentCodex', gemini: 'agentGemini', agy: 'agentGemini', antigravity: 'agentGemini' };
+const AGENT_NAME = { claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini', agy: 'Antigravity', antigravity: 'Antigravity' };
 function markAgent(win, st) {
   const bar = win.querySelector('.winbar');
   if (!bar) return;

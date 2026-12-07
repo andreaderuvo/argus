@@ -40,7 +40,7 @@ def wanted(prefs_doc: dict | None) -> bool:
 
 
 def trust(folder: str, program: str, home: Path | None = None, env: dict | None = None) -> bool:
-    """Record `folder` as trusted for `program` ('claude', 'codex' or 'gemini'). Returns whether it wrote."""
+    """Record `folder` as trusted for `program` ('claude', 'codex', 'gemini' or 'agy'). Returns whether it wrote."""
     env = os.environ if env is None else env
     home = home or Path.home()
     folder = str(Path(folder).resolve())
@@ -54,6 +54,8 @@ def trust(folder: str, program: str, home: Path | None = None, env: dict | None 
             return _claude(base / ".claude.json", folder)
         if program == "gemini":
             return _gemini(home / ".gemini" / "trustedFolders.json", folder)
+        if program in ("agy", "antigravity"):
+            return _antigravity(home / ".gemini" / "antigravity-cli" / "settings.json", folder)
     except (OSError, ValueError):
         return False
     return False
@@ -111,7 +113,28 @@ def _gemini(path: Path, folder: str) -> bool:
     return True
 
 
-FIRST_PROMPT = {"claude": "{cmd} {prompt}", "codex": "{cmd} {prompt}", "gemini": "{cmd} -i {prompt}"}
+def _antigravity(path: Path, folder: str) -> bool:
+    """Antigravity CLI: `trustedWorkspaces`, "folders you chose to trust when the CLI asked", in its
+    settings.json (antigravity.google/docs/cli/reference/). The file is written 0600 by the CLI."""
+    if not path.parent.is_dir():
+        return False                           # no Antigravity set up here
+    doc = json.loads(path.read_text()) if path.exists() else {}
+    if not isinstance(doc, dict):
+        return False
+    have = doc.get("trustedWorkspaces")
+    have = have if isinstance(have, list) else []
+    if folder in have:
+        return False
+    doc["trustedWorkspaces"] = [*have, folder]
+    tmp = path.with_name(path.name + ".argus-tmp")
+    tmp.write_text(json.dumps(doc, indent=2))
+    os.chmod(tmp, (path.stat().st_mode & 0o777) if path.exists() else 0o600)
+    tmp.replace(path)
+    return True
+
+
+FIRST_PROMPT = {"claude": "{cmd} {prompt}", "codex": "{cmd} {prompt}", "gemini": "{cmd} -i {prompt}",
+                "agy": "{cmd} -i {prompt}"}
 
 
 def with_first_prompt(command: str, program: str, prompt: str) -> str | None:

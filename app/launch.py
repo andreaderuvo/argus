@@ -39,6 +39,9 @@ SHIPPED = [
     {"name": "Claude Code", "command": "claude"},
     {"name": "Codex", "command": "codex"},
     {"name": "Gemini", "command": "gemini"},
+    # Google's Antigravity CLI: where Gemini went for personal accounts (2026-12, "This client is no
+    # longer supported for Gemini Code Assist for individuals … migrate to Antigravity").
+    {"name": "Antigravity", "command": "agy"},
     {"name": "A shell", "command": ""},
 ]
 

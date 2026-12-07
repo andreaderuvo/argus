@@ -2120,6 +2120,7 @@
   "Put away the {n} on the right": "Ranger les {n} à droite",
   "{n} desks moved to the rail": "{n} bureaux déplacés dans la barre latérale",
   "Trust the folder an agent starts in": "Faire confiance au dossier où démarre un agent",
-  "when Argus starts or restarts Claude, Codex or Gemini, it does not stop at “Do you trust this folder?”": "quand Argus démarre ou redémarre Claude, Codex ou Gemini, il ne s’arrête pas à « Faites-vous confiance à ce dossier ? »"
+  "when Argus starts or restarts Claude, Codex or Gemini, it does not stop at “Do you trust this folder?”": "quand Argus démarre ou redémarre Claude, Codex ou Gemini, il ne s’arrête pas à « Faites-vous confiance à ce dossier ? »",
+  "its default (agy models lists them)": "le sien par défaut (agy models les liste)"
  }
 }

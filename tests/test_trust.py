@@ -134,3 +134,24 @@ def test_every_start_and_restart_asks_for_the_folder_to_be_trusted_first(monkeyp
     monkeypatch.setattr(launch, "before_start", lambda program, folder: 1 / 0)
     launch.start(sock, "s3", "/work/c", "claude")
     assert len(ran) == 4, "a failure to trust never stops the start"
+
+
+def test_antigravity_gets_the_folder_in_its_trusted_workspaces(tmp_path):
+    folder = tmp_path / "work"
+    folder.mkdir()
+    assert trust.trust(str(folder), "agy", tmp_path) is False, "no Antigravity set up: nothing made"
+    cli = tmp_path / ".gemini" / "antigravity-cli"
+    cli.mkdir(parents=True)
+    (cli / "settings.json").write_text('{"model": "gemini-4-neon", "trustedWorkspaces": ["/elsewhere"]}')
+    (cli / "settings.json").chmod(0o600)
+    assert trust.trust(str(folder), "/home/x/.local/bin/agy", tmp_path) is True
+    said = json.loads((cli / "settings.json").read_text())
+    assert said == {"model": "gemini-4-neon", "trustedWorkspaces": ["/elsewhere", str(folder.resolve())]}
+    assert (cli / "settings.json").stat().st_mode & 0o777 == 0o600, "still the CLI's own 0600"
+    assert trust.trust(str(folder), "agy", tmp_path) is False
+
+
+def test_antigravity_takes_its_first_prompt_with_dash_i():
+    import shlex
+    assert shlex.split(trust.with_first_prompt("agy --model gemini-4-neon", "agy", "fix it")) == \
+        ["agy", "--model", "gemini-4-neon", "-i", "fix it"]

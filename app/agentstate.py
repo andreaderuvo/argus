@@ -37,7 +37,7 @@ from . import procs
 # Names a coding agent answers to, as argv[0] or — for node and python launchers — argv[1].
 KNOWN = frozenset({
     "claude", "codex", "gemini", "aider", "opencode", "cursor-agent", "goose", "amp", "qwen",
-    "crush", "copilot", "kiro", "droid",
+    "crush", "copilot", "kiro", "droid", "agy", "antigravity",
 })
 # Words before the program on a launcher's line: `sudo -E x`, `env A=1 x`, `nohup x`.
 PREFIXES = frozenset({"sudo", "env", "exec", "nohup", "time", "nice", "command", "stdbuf"})
