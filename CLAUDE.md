@@ -312,6 +312,7 @@ Rules the tests enforce (`tests/test_modules.py`), each learnt the hard way duri
   mouse reports — is skipped whole. Listing the replies instead missed some, and on a real
   Claude the button never appeared. A target is left out only if it shares the desk's chain with
   the source: a chain of one sends nothing, and hid the button on a real desk.
+- **Silence Argus** (the header's bell `#hush`, Settings → Interruptions; bells.js `hushArgus`/`paintHush`, `bells.silenced` server side; tests/test_hush.py and tests/browser/test_hush.py). `prefs.silent` is shared by every device: no toast, sound or system notification for a bell, and the server neither sends it to argus-bridge's computers nor to ntfy, and signs it `silent` for a page whose prefs are older. Bells are still kept, marked and in Needs you; a question's card still shows. Amber while on; on a phone the button shows only while silenced.
 - **"Got it, all"** (counts.js `seeEverything`): the tab strip and the Sessions screen, shown
   only while an agent waits or a bell is up; one POST /api/tmux/seen for every waiting agent.
 - **A session made again under the same name is a new session** (agentstate `held`): keyed by

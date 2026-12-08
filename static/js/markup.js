@@ -1,4 +1,5 @@
 // <imports> generated from what this file uses; edit the code, not this list
+import { paintHush } from '/js/bells.js';
 import { markDrops } from '/js/core.js';
 import { paintLangButton } from '/js/langpick.js';
 import { ON_MAC, prettyKey } from '/js/shortcuts.js';
@@ -45,6 +46,8 @@ export function translateMarkup() {
   name(bar.lang, t('Language'));
   paintLangButton();
   name(bar.find, t('Find anything'), `${t('Find anything')} (${prettyKey(ON_MAC ? 'meta+k' : 'ctrl+k')})`);
+  name(bar.hush, t('Silence Argus'));
+  paintHush();
   name(bar.about, t('Argus on GitHub'));
   name(bar.settings, t('Settings'));
   name(railToggle, t('Wider or narrower'), null);

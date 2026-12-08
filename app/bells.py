@@ -208,6 +208,8 @@ def rung(request: Request, why: str, session: str | None = None, text: str = "",
         "text": str(text or "")[:MAX_TEXT],
         **extra,
     }
+    if silenced(request.app):
+        bell["silent"] = True
     kept["list"].append(bell)
     if session and bell.get("source") == "hook":
         remember_last(request, session, why, bell["text"])
@@ -219,9 +221,24 @@ def rung(request: Request, why: str, session: str | None = None, text: str = "",
             ear.put_nowait(bell)
         except asyncio.QueueFull:
             kept["ears"].discard(ear)
-    dispatch_ntfy(request, bell)
-    dispatch_computers(request, bell)
+    if not bell.get("silent"):
+        dispatch_ntfy(request, bell)
+        dispatch_computers(request, bell)
     return bell
+
+
+def silenced(app) -> bool:
+    """Argus silenced (the header's bell, `prefs.silent`): a bell is still kept, listed and marked, but
+    nothing makes a noise — not the pages (the bell says `silent`), ntfy or argus-bridge's notifications."""
+    store_path = getattr(app.state, "prefs", None)
+    if store_path is None:
+        return False
+    try:
+        from . import prefs
+        _, doc = prefs.load(store_path)
+    except Exception:                          # noqa: BLE001 — unreadable prefs: not silenced
+        return False
+    return doc.get("silent") is True
 
 
 LAST_FILE = "last-bells.json"

@@ -1,5 +1,5 @@
 // <imports> generated from what this file uses; edit the code, not this list
-import { adoptDesks } from '/js/bells.js';
+import { adoptDesks, hushArgus, paintHush } from '/js/bells.js';
 import { modal, toast } from '/js/dialogs.js';
 import { el } from '/js/dom.js';
 import { icon } from '/js/icons.js';
@@ -29,6 +29,8 @@ bar.settings.onclick = () => go('#/settings');
 bar.keys.onclick = () => keyHelp();
 
 bar.find.onclick = () => openPalette();
+
+bar.hush.onclick = () => hushArgus();
 
 bar.vitals.onclick = () => go('#/system');
 
@@ -197,7 +199,7 @@ addEventListener('pagehide', () => {
 /** The theme and the windows' looks as the machine has them now, put on this page if they changed
  *  elsewhere — another tab, the phone — when this one comes back into view. Only these keys: the
  *  rest of a page's preferences are its own until it saves them. */
-const LOOK_KEYS = ['uiTheme', 'themeCache', 'theme', 'termLook', 'termLookBy', 'tmuxLook'];
+const LOOK_KEYS = ['uiTheme', 'themeCache', 'theme', 'termLook', 'termLookBy', 'tmuxLook', 'silent'];
 export async function refreshLooks() {
   try {
     const theirs = (await getJSON('/api/prefs')).prefs || {};
@@ -209,6 +211,7 @@ export async function refreshLooks() {
     setBaseline({ ...baseline, ...Object.fromEntries(changed.map((k) => [k, JSON.parse(JSON.stringify(prefs[k] ?? null))])) });
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
     applyTheme();
+    paintHush();
   } catch { /* offline for a moment: the next visit catches up */ }
 }
 

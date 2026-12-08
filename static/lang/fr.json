@@ -2121,6 +2121,12 @@
   "{n} desks moved to the rail": "{n} bureaux déplacés dans la barre latérale",
   "Trust the folder an agent starts in": "Faire confiance au dossier où démarre un agent",
   "when Argus starts or restarts Claude, Codex or Gemini, it does not stop at “Do you trust this folder?”": "quand Argus démarre ou redémarre Claude, Codex ou Gemini, il ne s’arrête pas à « Faites-vous confiance à ce dossier ? »",
-  "its default (agy models lists them)": "le sien par défaut (agy models les liste)"
+  "its default (agy models lists them)": "le sien par défaut (agy models les liste)",
+  "Argus silenced: nothing rings until you turn it back on": "Argus en silence : plus rien ne sonne tant que vous ne le réactivez pas",
+  "Argus rings again": "Argus sonne de nouveau",
+  "Argus is silenced — turn the sound and notifications back on": "Argus est en silence — réactiver sons et notifications",
+  "Silence Argus — no sound or notifications, anywhere": "Mettre Argus en silence — ni sons ni notifications, nulle part",
+  "Silence Argus": "Mettre Argus en silence",
+  "no sound, no messages, no notifications — here, on your other devices and computers; what rang is still marked": "ni sons, ni messages, ni notifications — ici, sur vos autres appareils et ordinateurs ; ce qui a sonné reste marqué"
  }
 }

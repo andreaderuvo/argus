@@ -4,10 +4,11 @@ import { savePrefs } from '/js/core.js';
 import { agentStates, countSessions, readAgentStates, showCount } from '/js/counts.js';
 import { toast } from '/js/dialogs.js';
 import { el } from '/js/dom.js';
+import { icon } from '/js/icons.js';
 import { bellStream, getJSON, setBellStream } from '/js/reconnect.js';
 import { go, render } from '/js/router.js';
 import { paintRailDesks, sayIfNewer } from '/js/sidebar.js';
-import { live, prefs, token } from '/js/state.js';
+import { bar, live, prefs, token } from '/js/state.js';
 import { teamsChanged } from '/js/team.js';
 import { openWindow, runs, watchers, workspaces } from '/js/tray.js';
 import { agentWords } from '/js/viewers.js';
@@ -44,6 +45,32 @@ export function muteSession(name) {
   savePrefs();
   return at < 0;
 }
+/** Argus silenced, all of it (the header's bell, Settings → Interruptions): no sound, no toast, no
+ *  notification — here, on every other device (the key is shared) and on a computer through
+ *  argus-bridge (the server checks it before sending). Nothing is lost: windows, tabs and Needs you
+ *  still mark what rang. The server also signs each bell rung meanwhile `silent`, for a page whose
+ *  copy of the preferences is older. */
+export const silenced = () => prefs.silent === true;
+
+export function hushArgus(on = !silenced()) {
+  if (on) prefs.silent = true; else delete prefs.silent;
+  savePrefs();
+  paintHush();
+  toast(on ? t('Argus silenced: nothing rings until you turn it back on') : t('Argus rings again'));
+}
+
+export function paintHush() {
+  const button = bar.hush;
+  if (!button) return;
+  const on = silenced();
+  button.classList.toggle('on', on);
+  button.replaceChildren(icon(on ? 'bellOff' : 'bell'));
+  const said = on ? t('Argus is silenced — turn the sound and notifications back on') : t('Silence Argus — no sound or notifications, anywhere');
+  button.title = said;
+  button.setAttribute('aria-label', said);
+  button.setAttribute('aria-pressed', String(on));
+}
+
 export const rung = new Map();          // session -> the last bell from it
 let heardUpTo = null;            // null until the first answer says where "now" is
 let bellClock = null;
@@ -69,8 +96,9 @@ export function ring(bell) {
   // A proposed team goes where it can be started: Team, on its folder, with the team chosen.
   // A question is not a passing message: it waits in the corner with its answers (askcards.js).
   if (bell.team_proposal) teamsChanged();
+  const hush = silenced() || bell.silent === true;
   if (bell.ask) askFromBell(bell.ask);
-  else {
+  else if (!hush) {
     // What the agent wrote is Markdown — lists, **bold**, `code`: drawn so, under its name in bold.
     const words = text
       ? el('span', {}, [session ? el('b', { textContent: `${session}: ` }) : null, agentWords(short)].filter(Boolean))
@@ -79,6 +107,7 @@ export function ring(bell) {
       bell.team_proposal?.folder ? () => openProposedTeam(bell.team_proposal.folder)
         : session ? () => showSession(session) : null);
   }
+  if (hush) return;
   if (prefs.bellSound !== false) bellSound(why);
 
   // A real notification only exists on a secure origin, and only once you have allowed

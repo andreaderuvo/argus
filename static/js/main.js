@@ -8,7 +8,7 @@ import '/js/langpick.js';
 import '/js/keyboard.js';
 // <imports> generated from what this file uses; edit the code, not this list
 import { loadAsks } from '/js/askcards.js';
-import { listenForBells } from '/js/bells.js';
+import { listenForBells, paintHush } from '/js/bells.js';
 import { markDrops, refreshLooks, syncPrefs, watchVitals } from '/js/core.js';
 import { AGENT_STATES_EVERY, SESSION_COUNT_EVERY, countNotes, countSessions, countTodo, readAgentStates } from '/js/counts.js';
 import { el } from '/js/dom.js';
@@ -122,6 +122,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { co
     // the plain badges until the next redraw. Never more than a moment's wait for it.
     await Promise.all([syncPrefs(), Promise.race([loadFileIcons(), new Promise((ok) => setTimeout(ok, 1500))])]);
     applyTheme();
+    paintHush();
     applyName();
     // The themes on disk, so a chosen one edited by hand (or replaced) is worn as it is now.
     if (prefs.uiTheme) loadThemes();

@@ -1,7 +1,7 @@
 // <imports> generated from what this file uses; edit the code, not this list
 import { actionWords } from '/js/agentcan.js';
 import { backupRows } from '/js/backup.js';
-import { paintSince } from '/js/bells.js';
+import { hushArgus, paintSince } from '/js/bells.js';
 import { computerRows } from '/js/computers.js';
 import { aboutSheet, savePrefs } from '/js/core.js';
 import { confirmBox, modal, toast } from '/js/dialogs.js';
@@ -954,6 +954,9 @@ export async function screenSettings() {
 
   wrap.append(
     group(t('Interruptions')),
+    // The header's bell, in words: one switch for everything that makes a noise.
+    toggle(t('Silence Argus'), t('no sound, no messages, no notifications — here, on your other devices and computers; what rang is still marked'),
+      () => prefs.silent === true, (v) => { hushArgus(v); }),
     toggle(t('Sound when something rings'), t('two short tones when an agent finishes or asks for you'),
       () => prefs.bellSound !== false, (v) => { prefs.bellSound = v; }),
     // The messages in the bottom-right corner: whether, and for how long.
