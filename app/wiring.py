@@ -27,6 +27,8 @@ CLAUDE_SETTINGS = ".claude/settings.json"
 CODEX_CONFIG = ".codex/config.toml"
 CODEX_HOOKS = ".codex/hooks.json"
 GEMINI_SETTINGS = ".gemini/settings.json"
+AGY_HOOKS = ".gemini/config/hooks.json"
+AGY_HOME = ".gemini/antigravity-cli"
 
 # Claude Code fires Stop at the end of a turn and Notification when it wants you. Codex
 # calls one program at the end of a turn, and appends its own JSON as a last argument.
@@ -47,6 +49,14 @@ GEMINI_EVENTS = {"AfterAgent": "done", "Notification": "asking"}
 # reviewed it (it asks at the next start, once), so `notify` stays too — it rings at the end of a
 # turn while the hooks wait for that review, and bells.NEEDS folds the two into one ring.
 CODEX_EVENTS = {"UserPromptSubmit": "start", "Stop": "done", "PermissionRequest": "asking"}
+
+# Antigravity (agy), from the hooks.md it ships (builtin/skills/agy-customizations/docs/): a hooks.json in
+# ~/.gemini/config whose top-level keys are *named* hooks, each holding its events; PreInvocation and Stop
+# are flat lists of handlers. PreInvocation comes before every model call (several per turn: `start` again
+# changes nothing), Stop when the loop ends. No event for "waiting on you". A handler must print a JSON
+# object (else it is logged as failed, and fails open), hence the `echo {}`.
+AGY_EVENTS = {"PreInvocation": "start", "Stop": "done"}
+AGY_NAME = "argus"
 
 
 def script_home(home: Path) -> Path:
@@ -192,6 +202,10 @@ def state(home: Path) -> dict:
     if gemini:
         out["agents"].append(gemini)
 
+    agy = _agy_state(home)
+    if agy:
+        out["agents"].append(agy)
+
     codex = home / CODEX_CONFIG
     if codex.exists() or (home / ".codex").is_dir():
         text = codex.read_text() if codex.exists() else ""
@@ -226,7 +240,65 @@ def ringing_agents(home: Path) -> set[str]:
             out.add(name)
     if plugin_enabled(home, "claude"):
         out.add("claude")
+    if (_agy_state(home) or {}).get("on"):
+        out |= {"agy", "antigravity"}
     return out
+
+
+def _agy_read(home: Path) -> dict:
+    try:
+        data = json.loads((home / AGY_HOOKS).read_text())
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _agy_ours(handlers) -> bool:
+    return isinstance(handlers, list) and any(isinstance(h, dict) and MARK in str(h.get("command", "")) for h in handlers)
+
+
+def _agy_state(home: Path) -> dict | None:
+    if not (home / AGY_HOME).is_dir():
+        return None
+    ours = _agy_read(home).get(AGY_NAME)
+    ours = ours if isinstance(ours, dict) else {}
+    return {"name": "Antigravity", "file": str(home / AGY_HOOKS),
+            "on": ours.get("enabled", True) is not False and all(_agy_ours(ours.get(e)) for e in AGY_EVENTS),
+            "taken": []}
+
+
+def _wire_agy(home: Path, on: bool, script: Path) -> list[str]:
+    """Our named hook in agy's hooks.json — its own entry, so the person's named hooks are never touched."""
+    if not (home / AGY_HOME).is_dir():
+        return []
+    path = home / AGY_HOOKS
+    if path.exists():
+        try:
+            data = json.loads(path.read_text() or "{}")
+        except ValueError as e:
+            raise ValueError(f"{path} is not readable JSON, so it is left alone: {e}") from e
+        if not isinstance(data, dict):
+            raise ValueError(f"{path} is not a JSON object, so it is left alone")
+    else:
+        data = {}
+    want = {event: [{"type": "command", "command": f"{script} {why} >/dev/null 2>&1; echo '{{}}'", "timeout": 10}]
+            for event, why in AGY_EVENTS.items()}
+    if on:
+        if data.get(AGY_NAME) == want:
+            return []
+        data[AGY_NAME] = want
+        said = ["Antigravity: added the PreInvocation and Stop hooks"]
+    else:
+        if AGY_NAME not in data or not isinstance(data[AGY_NAME], dict) \
+                or not any(_agy_ours(data[AGY_NAME].get(e)) for e in AGY_EVENTS):
+            return []
+        data.pop(AGY_NAME)
+        said = ["Antigravity: took the hooks back out"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and path.stat().st_size:
+        _keep_a_copy(path)
+    path.write_text(json.dumps(data, indent=2) + "\n")
+    return said
 
 
 def _ours_in(groups: list) -> bool:
@@ -288,6 +360,7 @@ def wire(home: Path, on: bool) -> dict:
 
     done += _wire_json_hooks(home, CLAUDE_SETTINGS, ".claude", CLAUDE_EVENTS, on, script)
     done += _wire_json_hooks(home, GEMINI_SETTINGS, ".gemini", GEMINI_EVENTS, on, script)
+    done += _wire_agy(home, on, script)
     done += _wire_codex(home, on, script)
     done += [f"Codex: {x}" for x in _wire_json_hooks(home, CODEX_HOOKS, ".codex", CODEX_EVENTS, on, script)]
     return {"changed": done, "state": state(home)}

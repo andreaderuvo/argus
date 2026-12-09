@@ -307,3 +307,27 @@ def test_the_plugin_counts_as_wired(home):
     assert agents["Claude Code"]["on"] and agents["Claude Code"]["plugin"]
     assert agents["Codex"]["on"] and agents["Codex"]["plugin"] and agents["Codex"]["review"]
     assert "claude" in wiring.ringing_agents(home)
+
+
+def test_antigravity_gets_a_named_hook_of_its_own_and_loses_only_that(home):
+    """agy's hooks.json holds named hooks; ours is "argus", PreInvocation (a turn going on) and Stop (it ended),
+    each printing a JSON object as agy wants. The person's own named hooks are never touched."""
+    assert wiring._wire_agy(home, True, Path("/x/argus-bell")) == []       # no agy here: nothing written
+    (home / wiring.AGY_HOME).mkdir(parents=True)
+    path = home / wiring.AGY_HOOKS
+    path.parent.mkdir(parents=True)
+    theirs = {"lint": {"PostToolUse": [{"matcher": "run_command", "hooks": [{"command": MINE}]}]}}
+    path.write_text(json.dumps(theirs))
+    assert not wiring._agy_state(home)["on"]
+
+    wiring.wire(home, True)
+    data = json.loads(path.read_text())
+    assert data["lint"] == theirs["lint"]
+    assert [h["command"].split()[1] for h in data["argus"]["PreInvocation"] + data["argus"]["Stop"]] == ["start", "done"]
+    assert all(h["command"].endswith("echo '{}'") for h in data["argus"]["Stop"])
+    assert wiring._agy_state(home)["on"] and {"agy", "antigravity"} <= wiring.ringing_agents(home)
+    assert wiring._wire_agy(home, True, wiring.script_home(home)) == []   # twice: nothing more
+
+    wiring.wire(home, False)
+    assert json.loads(path.read_text()) == theirs
+    assert "agy" not in wiring.ringing_agents(home)

@@ -219,3 +219,14 @@ def test_an_agent_is_seen_while_env_or_a_shell_is_still_starting_it(argv):
 
 def test_a_shell_running_a_command_is_not_an_agent():
     assert agent_in(["bash", "-c", "claude"], frozenset({"claude"})) is None
+
+
+def test_an_agent_that_redraws_while_idle_needs_drawing_at_every_reading():
+    """agy 1.5.25 at its prompt (measured 2026-12-09): its pane advanced every 2-3 s, which read as working
+    and then waiting, over and over — a "waiting for you" every few seconds. For it only a spinner counts."""
+    now = 1000.0
+    idle = [990, 990, 992, 992, 994]                 # every two seconds
+    assert decide(idle, now) == "working"            # what any other agent's reading makes of it
+    assert decide(idle, now, "agy") == "waiting"
+    assert decide([990, 991, 992, 993], now, "agy") == "working"
+    assert decide([990, 990, 990], now, "agy") is None  # three readings are not enough to call it either way

@@ -140,7 +140,14 @@ def moving(readings: list[int]) -> bool:
     return advances >= MOVING
 
 
-def decide(readings: list[int], now: float) -> str | None:
+# Agents that redraw while idle often enough to look like a spinner. Measured 2026-12-09 on agy 1.5.25 at
+# its prompt: `window_activity` advanced every 2-3 s, so two advances in four readings came round every few
+# seconds and each pause rang "waiting for you". For these only drawing at every reading counts as work;
+# their hooks (wiring.AGY_EVENTS) say the rest.
+RESTLESS = frozenset({"agy", "antigravity"})
+
+
+def decide(readings: list[int], now: float, agent: str | None = None) -> str | None:
     """working or waiting, for a window that holds an agent — or None while there are too few
     readings to tell. Guessing from the last activity alone was tried and was wrong: on the
     first reading of a real machine every idle agent had redrawn something in the last two
@@ -148,6 +155,8 @@ def decide(readings: list[int], now: float) -> str | None:
     three seconds of a false one."""
     if len(readings) < 3:
         return None
+    if agent in RESTLESS:
+        return "working" if busy(readings) else ("waiting" if len(readings) >= WINDOW else None)
     return "working" if moving(readings) else "waiting"
 
 
@@ -260,7 +269,7 @@ class Watch:
                 # prompt typed into a Claude whose hooks predate the start hook).
                 verdict = "working" if (now - said[1] > 5 and busy(readings)) else "waiting"
             else:
-                verdict = decide(readings, now)
+                verdict = decide(readings, now, agent)
             if verdict is None:
                 continue
             if verdict == "waiting" or by_session.get(s) != "waiting":

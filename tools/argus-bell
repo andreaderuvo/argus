@@ -55,7 +55,8 @@ if select.select([sys.stdin], [], [], 0.5)[0]:
         d = json.loads(sys.stdin.read() or '{}')
     except Exception:
         sys.exit()
-    print(str(d.get('session_id') or ''))
+    # Antigravity (agy) writes its keys in camelCase: conversationId.
+    print(str(d.get('session_id') or d.get('conversationId') or ''))
     said = d.get('message') or ''
     # Codex (and Claude) asking leave to run something: say what, which is what you decide on.
     if not said and d.get('hook_event_name') == 'PermissionRequest':

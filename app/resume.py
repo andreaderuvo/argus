@@ -41,7 +41,10 @@ FLAGS = {
                {"--model", "--permission-mode", "--add-dir", "--agent", "--settings", "--mcp-config"}),
     "codex": ({"--full-auto", "--dangerously-bypass-approvals-and-sandbox", "--yolo", "--search"},
               {"-m", "--model", "-s", "--sandbox", "-a", "--ask-for-approval", "-p", "--profile"}),
+    "agy": ({"--dangerously-skip-permissions", "--sandbox"}, {"--mode", "--model", "--effort", "--add-dir"}),
 }
+FLAGS["antigravity"] = FLAGS["agy"]
+RESUME_FLAGS = {"agy": ("--conversation", "--resume", "-r")}
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
@@ -259,6 +262,13 @@ def snapshot(sock: tmux.Socket, names: frozenset[str], told: dict[str, str]) -> 
                     for flag in ("--resume", "-r"):
                         if flag in words and words.index(flag) + 1 < len(words):
                             conversation = UUID.match(words[words.index(flag) + 1]) and words[words.index(flag) + 1]
+            elif agent in ("agy", "antigravity"):
+                # Its hooks say it (conversationId, wiring.AGY_EVENTS); else the id it was started on.
+                conversation = told.get(session)
+                for flag in RESUME_FLAGS["agy"]:
+                    if not conversation and flag in words and words.index(flag) + 1 < len(words):
+                        said = words[words.index(flag) + 1]
+                        conversation = said if UUID.fullmatch(said) else None
             out[session] = {"agent": agent, "cwd": cwd, "flags": flags_of(agent, words),
                             "conversation": conversation or None, "seen": time.time()}
             break
@@ -279,6 +289,8 @@ def command_for(record: dict) -> tuple[str, str]:
         return " ".join(["claude", "--resume", conv, *flags]), "resume"
     if agent == "codex" and conv:
         return " ".join(["codex", "resume", *flags, conv]), "resume"
+    if agent in ("agy", "antigravity") and conv:
+        return " ".join([agent, "--conversation", conv, *flags]), "resume"
     return " ".join([agent, *flags]), "fresh"
 
 

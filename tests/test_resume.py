@@ -291,3 +291,8 @@ def test_a_codex_is_matched_to_the_rollout_it_began_when_it_started(tmp_path):
     rollout(began, elsewhere, "/work/elsewhere")                                # same second, another folder
     assert codex_started(pid, "/work/paper", str(tmp_path)) == mine
     assert codex_started(pid, "/work/nowhere", str(tmp_path)) is None
+
+
+def test_antigravity_comes_back_in_its_conversation():
+    assert command_for(rec(agent="agy", flags=["--mode", "plan"])) == (f"agy --conversation {CONV} --mode plan", "resume")
+    assert command_for(rec(agent="agy", conversation=None)) == ("agy", "fresh")
