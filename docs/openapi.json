@@ -1007,6 +1007,172 @@
     ]
    }
   },
+  "/api/bookmarks": {
+   "get": {
+    "description": "For every desk and every device, newest first. An agent may read, add and change them.",
+    "operationId": "getApiBookmarks",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response List Bookmarks Api Bookmarks Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "The bookmarks: web addresses kept, each with a description",
+    "tags": [
+     "Setup"
+    ]
+   },
+   "post": {
+    "description": "The same address twice is one bookmark: its words are brought up to date, and the\nanswer says `already: true`.",
+    "operationId": "postApiBookmarks",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Add Bookmark Api Bookmarks Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Keep a web address, with a title and a description",
+    "tags": [
+     "Setup"
+    ]
+   }
+  },
+  "/api/bookmarks/{ident}": {
+   "delete": {
+    "operationId": "deleteApiBookmarksIdent",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ident",
+      "required": true,
+      "schema": {
+       "title": "Ident",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Drop Bookmark Api Bookmarks  Ident  Delete",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Forget a bookmark",
+    "tags": [
+     "Setup"
+    ]
+   },
+   "patch": {
+    "operationId": "patchApiBookmarksIdent",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ident",
+      "required": true,
+      "schema": {
+       "title": "Ident",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Edit Bookmark Api Bookmarks  Ident  Patch",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change a bookmark's address, title or description (by id or number)",
+    "tags": [
+     "Setup"
+    ]
+   }
+  },
   "/api/computers": {
    "get": {
     "description": "`{computers: [{id, name, connected, os, client, since, offers: {browser, terminal, actions},\nbrowser, endpoint}]}`. `endpoint` is the `ws://127.0.0.1:\u2026/devtools/browser/\u2026` of the browser\nthat computer lends \u2014 for Playwright (`chromium.connectOverCDP`), Puppeteer (`browserWSEndpoint`)\nor chrome-devtools-mcp (`--wsEndpoint`); null when it lends none.",

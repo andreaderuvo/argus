@@ -53,6 +53,7 @@ ACTIONS = {
     "start_agent": "start an agent with options its key may not choose (everything, no questions)",
     "remove_worktree": "remove a git worktree",
     "todo_delete": "take a to-do off the list",
+    "bookmark_delete": "forget a bookmark",
     "update_plugin": "install or update the Argus plugin in an agent (claude, codex)",
     "reload_plugins": "reload the Argus plugin in the Claude sessions waiting at their prompt",
     "computer_run": "run a command on one of your computers (connected through argus-bridge, with its actions switched on there)",
@@ -371,6 +372,16 @@ def plan(app, action: str, args: dict) -> dict:
         if not n:
             raise ValueError("say which to-do (`todo`, its number)")
         return {"calls": [("DELETE", f"/api/todo/{n}", None)], "text": f"take to-do #{n} off the list"}
+    if action == "bookmark_delete":
+        from . import bookmarks
+        said = str(args.get("bookmark") or "").strip()
+        if not said:
+            raise ValueError("say which bookmark (`bookmark`: its number or its address)")
+        one = bookmarks.find(bookmarks.load(app.state.bookmarks), said)
+        if not one:
+            raise ValueError(f"there is no bookmark {said}")
+        return {"calls": [("DELETE", f"/api/bookmarks/{one['id']}", None)],
+                "text": f"forget bookmark #{one['n']}: {one['title'] or one['url']}"}
     raise ValueError(action)
 
 

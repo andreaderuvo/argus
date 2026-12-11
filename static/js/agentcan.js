@@ -55,6 +55,10 @@ export const AGENT_CAN = () => [
   { group: 'notes', name: 'todo_add', say: t('Remind me Friday at 10 to send the matrix'), what: t('A to-do, with a deadline and a reminder if you say when') },
   { group: 'notes', name: 'todo_set', say: t('Mark to-do 3 as done'), what: t('A to-do moved along: doing, done') },
   { group: 'notes', name: 'todo_delete', ask: true, say: t('Delete to-do 5'), what: t('A to-do deleted') },
+  { group: 'notes', name: 'bookmarks', say: t('Which bookmarks do I have about the cluster?'), what: t('Your bookmarks, with what each one is') },
+  { group: 'notes', name: 'bookmark_add', say: t('Put this page in my bookmarks with a short description'), what: t('A web address kept, with a title and a line saying what it is') },
+  { group: 'notes', name: 'bookmark_set', say: t('Change the description of bookmark 4'), what: t('A bookmark’s title, description or address changed') },
+  { group: 'notes', name: 'bookmark_delete', ask: true, say: t('Forget bookmark 4'), what: t('A bookmark forgotten') },
 
   { group: 'teams', name: 'teams', say: t('Which teams are running, and where are they?'), what: t('The teams, their state and round') },
   { group: 'teams', name: 'team_check', say: t('Check this team file before I start it'), what: t('A team read and checked, problems named with their line') },

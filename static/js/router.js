@@ -1,4 +1,5 @@
 // <imports> generated from what this file uses; edit the code, not this list
+import { screenBookmarks } from '/js/bookmarks.js';
 import { screenChanges } from '/js/changes.js';
 import { savePrefs } from '/js/core.js';
 import { measureFurniture } from '/js/dialogs.js';
@@ -146,6 +147,7 @@ export async function render() {
     if (path === '/todo') return await screenTodo();
     // Loaded the first time it is opened: most visits never are.
     if (path === '/notes') return await (await import('/js/notes.js')).screenNotes();
+    if (path === '/bookmarks') return await screenBookmarks();
     if (path === '/needs') return await (await import('/js/needs.js')).screenNeeds();
     if (path === '/agents') return await (await import('/js/agentcan.js')).screenAgents(q.get('q') || '');
     if (path === '/tour') return await (await import('/js/argusmap.js')).screenTour();

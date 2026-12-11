@@ -13,7 +13,7 @@ import { t } from '/js/words.js';
  *  but English. */
 export const TAB_WORD = {
   needs: 'Needs you', files: 'Files', sessions: 'Sessions', wall: 'Windows', prompts: 'Prompts',
-  placeholders: 'Values', todo: 'To do', notes: 'Notes', system: 'System', since: 'Since', journal: 'Journal', agents: 'What agents can do',
+  placeholders: 'Values', todo: 'To do', notes: 'Notes', bookmarks: 'Bookmarks', system: 'System', since: 'Since', journal: 'Journal', agents: 'What agents can do',
 };
 
 /** Name a button of the markup for a screen reader and, where the markup gives it one, for a

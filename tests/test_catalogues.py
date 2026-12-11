@@ -136,7 +136,7 @@ SAME_IN = {
     "fr": {"Actions", "Documents", "Interruptions", "Journal", "Menu", "Prompts", "Version", "Pause",
            "code", "document", "extension", "page", "agent", "Agent", "Agents", "{n} agents", "Action", "Session", "effort {effort}",
            "session", "Sessions", "{n} sessions", "Terminal", "Interface", "Accent", "Danger",
-           "machine", "port", "Note", "Notes", "1 note", "{n} notes", "Questions", "Terminal · {name}", "port {port} → localhost:{local}"},
+           "machine", "port", "Note", "Notes", "Description", "1 note", "{n} notes", "Questions", "Terminal · {name}", "port {port} → localhost:{local}"},
 }
 # Compact units: "15s", "{n} min", "p. {n}", "{h}h {m}m" — what is left once the numbers and
 # the holes are gone is only a unit, and the unit is the same letter in that language.

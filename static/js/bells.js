@@ -1,5 +1,6 @@
 // <imports> generated from what this file uses; edit the code, not this list
 import { askFromBell, dropAsk } from '/js/askcards.js';
+import { bookmarksChanged } from '/js/bookmarks.js';
 import { savePrefs } from '/js/core.js';
 import { agentStates, countSessions, readAgentStates, showCount } from '/js/counts.js';
 import { toast } from '/js/dialogs.js';
@@ -407,6 +408,8 @@ function aside(said) {
     }
     return;
   }
+  // The bookmarks changed (an agent kept one, another device…): a screen showing them redraws.
+  if (said.what === 'bookmarks') { bookmarksChanged(); return; }
   // A question answered — here, on another device, by its agent's timeout — leaves the corner.
   if (said.what === 'answered') { dropAsk(said.id); return; }
   // Windows of ended sessions, closed from the machine (an agent asked): close them here too,

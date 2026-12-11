@@ -24,7 +24,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from . import build, gitview, pluginstate, sshmount, themes, trust, viewerpacks
-from . import (computers, needs, notes, turndiff, syncapi, agentflags, consent, readiness, teamlint, toolcopies, teams, teammermaid, wiring, agentstate, resume, announce, asks, bells, devices, favourites, files, fsops, gitwork, journal, labels,
+from . import (bookmarks, computers, needs, notes, turndiff, syncapi, agentflags, consent, readiness, teamlint, toolcopies, teams, teammermaid, wiring, agentstate, resume, announce, asks, bells, devices, favourites, files, fsops, gitwork, journal, labels,
                languages, launch, mounts, network, paths, ports, prefs, proxy, release, runner, runs,
                system, term, tmux, todo)
 import httpx
@@ -661,6 +661,7 @@ def create_app(cfg: Config) -> FastAPI:
     app.state.teams = teams.Director(None, TeamIO(app))
     app.state.proposals = teams.Proposals()
     app.state.todo = getattr(cfg, "todo_store", None) or Path("/nonexistent")
+    app.state.bookmarks = getattr(cfg, "bookmarks_store", None) or Path("/nonexistent")
     app.state.prefs = getattr(cfg, "prefs_store", None) or Path("/nonexistent")
     app.state.build = build.read()
     app.state.devices = cfg.devices_store or Path("/nonexistent")
@@ -1966,6 +1967,51 @@ def create_app(cfg: Config) -> FastAPI:
             raise ApiError(404, "there is nothing here with that id")
         todo.save(store, items)
         return {"removed": ident}
+
+    @app.get("/api/bookmarks", tags=["Setup"], summary="The bookmarks: web addresses kept, each with a description")
+    async def list_bookmarks(request: Request) -> dict:
+        """For every desk and every device, newest first. An agent may read, add and change them."""
+        return {"items": bookmarks.load(request.app.state.bookmarks)}
+
+    @app.post("/api/bookmarks", tags=["Setup"], summary="Keep a web address, with a title and a description")
+    async def add_bookmark(request: Request, body: dict) -> dict:
+        """The same address twice is one bookmark: its words are brought up to date, and the
+        answer says `already: true`."""
+        store = request.app.state.bookmarks
+        by = str(body.get("by") or "") if request.scope.get("argus_agent") else ""
+        try:
+            items, made, already = bookmarks.add(bookmarks.load(store), body.get("url"),
+                                                 body.get("title"), body.get("note"), by)
+        except ValueError as e:
+            raise ApiError(400, str(e)) from e
+        bookmarks.save(store, items)
+        bells.announce(request, {"what": "bookmarks"})
+        return {**made, "already": already}
+
+    @app.patch("/api/bookmarks/{ident}", tags=["Setup"], summary="Change a bookmark's address, title or description (by id or number)")
+    async def edit_bookmark(request: Request, ident: str, body: dict) -> dict:
+        store = request.app.state.bookmarks
+        by = str(body.get("by") or "") if request.scope.get("argus_agent") else ""
+        try:
+            items, found = bookmarks.change(bookmarks.load(store), ident, body.get("url"),
+                                            body.get("title"), body.get("note"), by)
+        except ValueError as e:
+            raise ApiError(400, str(e)) from e
+        if not found:
+            raise ApiError(404, "there is no bookmark with that id or number")
+        bookmarks.save(store, items)
+        bells.announce(request, {"what": "bookmarks"})
+        return found
+
+    @app.delete("/api/bookmarks/{ident}", tags=["Setup"], summary="Forget a bookmark")
+    async def drop_bookmark(request: Request, ident: str) -> dict:
+        store = request.app.state.bookmarks
+        items, gone = bookmarks.remove(bookmarks.load(store), ident)
+        if not gone:
+            raise ApiError(404, "there is no bookmark with that id or number")
+        bookmarks.save(store, items)
+        bells.announce(request, {"what": "bookmarks"})
+        return {"removed": gone["id"], "n": gone["n"]}
 
     @app.get("/api/favourites", tags=["Files"], summary="Pinned folders, kept on the server")
     async def list_favourites(request: Request) -> dict:
@@ -3803,6 +3849,7 @@ def main(argv: list[str] | None = None) -> int:
     app.state.teams = teams.Director(config_path.parent / "teams.json", TeamIO(app))
     app.state.proposals = teams.Proposals(config_path.parent / "proposals.json")
     app.state.todo = todo.default_store(config_path)
+    app.state.bookmarks = bookmarks.default_store(config_path)
     app.state.prefs = prefs.default_store(config_path)
     app.state.lang = config_path.parent / "lang"
     app.state.viewers = config_path.parent / "viewers"

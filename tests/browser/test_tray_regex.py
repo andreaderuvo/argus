@@ -55,18 +55,25 @@ def test_a_link_can_be_starred_into_the_sidebar(make_page, argus):
     try:
         page = make_page(route="#/wall?ws=1")
         page.wait("document.querySelectorAll('.trayline').length === 2", timeout=15)
-        assert page.eval("document.querySelectorAll('.traystar').length") == 1, "paths only, not URLs"
-        page.click_at(*page._center("document.querySelector('.win[data-kind=links] .traystar')"))
+        assert page.eval("document.querySelectorAll('.traystar:not(.traymark)').length") == 1, "a path is starred into the favourites"
+        page.click_at(*page._center("document.querySelector('.win[data-kind=links] .traystar:not(.traymark)')"))
         eventually(lambda: str(target) in [f["path"] for f in argus.api("/api/favourites")["main"]],
                    timeout=10, what="kept among the favourites")
-        page.wait("document.querySelector('.traystar').classList.contains('on')", timeout=5, what="the star lit")
+        page.wait("document.querySelector('.traystar:not(.traymark)').classList.contains('on')", timeout=5, what="the star lit")
         page.wait("[...document.querySelectorAll('#railfavs .railfav .railname')].some(n => n.textContent === 'notes.txt')"
                   " && document.querySelector('#railfavs .railhead .railname').textContent === 'Starred'", timeout=5,
                   what="in the sidebar, under Starred")
-        page.click_at(*page._center("document.querySelector('.win[data-kind=links] .traystar')"))
+        page.click_at(*page._center("document.querySelector('.win[data-kind=links] .traystar:not(.traymark)')"))
         eventually(lambda: str(target) not in [f["path"] for f in argus.api("/api/favourites")["main"]],
                    timeout=10, what="and unstarred")
+        # A URL's star keeps it in the bookmarks instead, for every desk.
+        page.click_at(*page._center("document.querySelector('.win[data-kind=links] .traymark')"))
+        eventually(lambda: [b["url"] for b in argus.api("/api/bookmarks")["items"]] == ["https://example.org/x.pdf"],
+                   timeout=10, what="kept in the bookmarks")
+        page.wait("document.querySelector('.traymark').classList.contains('on')", timeout=5, what="its star lit")
     finally:
+        for b in argus.api("/api/bookmarks")["items"]:
+            argus.api(f"/api/bookmarks/{b['id']}", "DELETE")
         for g, items in argus.api("/api/favourites").items():
             for f in items:
                 argus.api("/api/favourites", "POST", {"path": f["path"], "group": g})

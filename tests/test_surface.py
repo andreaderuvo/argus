@@ -54,7 +54,8 @@ def test_the_surface_is_small_enough_to_document():
     # and note_delete(): "the MCP should be able to work with the notes — list, delete, rename, add".
     # 42 on 2026-11-04, for needs(): what already waits on the person, before asking more.
     # 43 on 2026-11-05, for computers(): the person's computers connected through argus-bridge.
-    assert counted["argus_client"] <= 43, counted
+    # 45 on 2026-12-11, for bookmarks() and bookmark(): "put it in the bookmarks with a short description".
+    assert counted["argus_client"] <= 45, counted
     assert counted["argus_orchestra"] <= 30, counted
 
 

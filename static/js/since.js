@@ -478,7 +478,7 @@ export async function screenSettings() {
       team_pause: t('Pause a team'), team_stop: t('Stop a team (and end its sessions, if asked)'),
       kill_session: t('End a session'), rename_session: t('Rename a session'), close_desk: t('Close a desk (its windows; sessions stay)'),
       start_agent: t('Start an agent with no questions at all'), remove_worktree: t('Remove a git worktree'),
-      todo_delete: t('Delete a to-do'), update_plugin: t('Install or update the Argus plugin in an agent'),
+      todo_delete: t('Delete a to-do'), bookmark_delete: t('Forget a bookmark'), update_plugin: t('Install or update the Argus plugin in an agent'),
       reload_plugins: t('Reload the plugin in the sessions waiting at their prompt'),
     };
     getJSON('/api/agent/actions').then((said) => {

@@ -100,6 +100,11 @@ AGENT_ROUTES = frozenset({
     # one is PATCH /api/todo/<id or number>, let through by prefix below. Removing one is not here.
     ("GET", "/api/todo"),
     ("POST", "/api/todo"),
+    # The bookmarks (app/bookmarks.py): "put it in the bookmarks with a short description".
+    # Read, add, change — PATCH /api/bookmarks/<id or number> by prefix below. Forgetting one is
+    # a request (consent `bookmark_delete`).
+    ("GET", "/api/bookmarks"),
+    ("POST", "/api/bookmarks"),
     # Its own turn in a team: the task, the report, and the Stop guard's question. All about the
     # session the agent names — on the same machine, which is where this key lives.
     ("GET", "/api/teams/task"),
@@ -126,6 +131,7 @@ AGENT_ROUTES = frozenset({
 # …and coming back for the outcome of one's request.
 REQUEST_PREFIX = "/api/agent/request/"
 TODO_PREFIX = "/api/todo/"
+BOOKMARK_PREFIX = "/api/bookmarks/"
 
 
 def presented_token(scope: dict) -> str | None:
@@ -369,7 +375,7 @@ class TokenAuthMiddleware:
             # the path — and GET only, which is what keeps `POST /api/ask/<id>/answer` out of
             # reach: an agent may wait for a person, never speak for one.
             waiting = (method == "GET" and scope["path"].startswith(ASK_PREFIX)) or (
-                method == "PATCH" and scope["path"].startswith(TODO_PREFIX)) or (
+                method == "PATCH" and scope["path"].startswith((TODO_PREFIX, BOOKMARK_PREFIX))) or (
                 method == "GET" and scope["path"].startswith(REQUEST_PREFIX))
             if not waiting and (method, scope["path"]) not in AGENT_ROUTES:
                 response = PlainTextResponse(
@@ -380,7 +386,7 @@ class TokenAuthMiddleware:
                     "(/api/relay), start something from the launcher list (/api/tmux/launch), "
                     "make a worktree (/api/git/worktree), report a run (/api/runs), make or "
                     "rename a desk (/api/desks), read, add to and move along the to-do list "
-                    "(/api/todo), read and write the notes (/api/notes), and in a team read its task and report its turn "
+                    "(/api/todo), read, add and change the bookmarks (/api/bookmarks), read and write the notes (/api/notes), and in a team read its task and report its turn "
                     "(/api/teams/task, /api/teams/done), and check or propose a team "
                     "(/api/teams/check, /api/teams/propose). Anything else on the list at "
                     "/api/agent/actions it may request (POST /api/agent/request): the person taps "

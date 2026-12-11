@@ -9,7 +9,7 @@ So, every few minutes, into each folder chosen in Settings → Backup:
     <place>/manifest.json   which sessions held which agent, in which folder, on which conversation
     <place>/home/…          each of those conversations, at its path under the home folder
                             (~/.claude/projects/<folder>/<id>.jsonl and its <id>/ folder, ~/.codex/sessions/…)
-    <place>/argus/…         the desks and preferences, notes, to-dos, favourites, labels
+    <place>/argus/…         the desks and preferences, notes, to-dos, favourites, bookmarks, labels
     <place>/README.txt      what this is, in words
 
 Never a secret: not the config (it holds the token), not device, sync or computer keys, and Argus's own files are
@@ -34,7 +34,7 @@ from pathlib import Path
 
 EVERY = float(os.environ.get("ARGUS_BACKUP_EVERY", "600"))     # seconds between two copies
 CHECK = 4096                                                   # bytes compared before carrying a copy on
-STATE = ("prefs.json", "agents-seen.json", "todo.json", "favourites.json", "labels.json")
+STATE = ("prefs.json", "agents-seen.json", "todo.json", "favourites.json", "labels.json", "bookmarks.json")
 README = """This folder is a backup made by Argus.
 
 It holds what it takes to bring your agents back on this machine or another one: which session ran which

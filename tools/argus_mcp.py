@@ -51,7 +51,8 @@ INSTRUCTIONS = (
     "`request` restart_agent; start another agent: `start_agent` (in a worktree when it will change code; "
     "`desk` to put it on one); open a desk: `open_desk`; tell another session something: `who`, then "
     "`relay`; write or read a note: `notes`, `note_*`; the to-do list, a deadline Argus rings for: `todos`, "
-    "`todo_add`, `todo_set`. `ask` when a decision is the person's, and wait; `ring` when you finish or fail. "
+    "`todo_add`, `todo_set`; a web address to keep (\"put it in the bookmarks / among the favourites with a "
+    "short description\"): `bookmark_add`, and `bookmarks`, `bookmark_set`. `ask` when a decision is the person's, and wait; `ring` when you finish or fail. "
     "`actions` lists what `request` can ask for — the person taps Do it or No. In an Argus team: `team_task`, "
     "then `team_done`; to design one: `team_check`, `team_propose`. "
     "The person's own computer (their Mac or PC, connected through argus-bridge): its browser is yours with "
@@ -175,7 +176,7 @@ TOOLS = [
                     "it; kill to end its sessions), team_reset / team_restart (team — delete what its reset: declares; "
                     "restart also starts it again from round 1), kill_session (session), rename_session (session, to), close_desk (desk — its windows go, sessions stay), "
                     "start_agent (launcher, name, folder, prompt, press_enter, options — e.g. permissions skip), "
-                    "remove_worktree (path), todo_delete (todo), update_plugin (agent: claude or codex — install or update the "
+                    "remove_worktree (path), todo_delete (todo), bookmark_delete (bookmark — its number), update_plugin (agent: claude or codex — install or update the "
                     "Argus plugin there), reload_plugins (no args; never asked — the Claude sessions at their prompt "
                     "take the plugin installed), restart_agent (session — on the version installed now, same conversation), "
                     "computer_run (computer — its name, command, cwd? — on the person's own Mac or PC connected through "
@@ -187,7 +188,7 @@ TOOLS = [
                     "request_status.",
      "inputSchema": {"type": "object", "properties": {
          "action": {"type": "string", "enum": ["start_team", "team_go", "team_pause", "team_stop", "team_reset", "team_restart", "close_desk", "kill_session",
-                                                "rename_session", "start_agent", "remove_worktree", "todo_delete",
+                                                "rename_session", "start_agent", "remove_worktree", "todo_delete", "bookmark_delete",
                                                 "update_plugin", "reload_plugins", "restart_agent", "computer_run",
                                                 "computer_files", "computer_fetch", "computer_send"]},
          "args": {"type": "object", "description": "The action's arguments, as listed"},
@@ -279,6 +280,30 @@ TOOLS = [
          "remind": {"type": "integer", "enum": [0, 15, 60, 1440, 10080],
                     "description": "Minutes before the deadline that Argus rings the person (a day alone: from 9:00 that day)"},
          }, "required": ["note"]}},
+    {"name": "bookmarks",
+     "description": "The person's bookmarks in Argus: web addresses kept for every desk and device, each with its "
+                    "number (#1, #2…), title and a line saying what it is. When asked to \"open the bookmark on X\" "
+                    "or what was saved, look here.",
+     "inputSchema": {"type": "object", "properties": {
+         "find": {"type": "string", "description": "Only those whose address, title or description has these words"}}}},
+    {"name": "bookmark_add",
+     "description": "Keep a web address in the person's bookmarks, with a short title and a line saying what it is — "
+                    "\"put it in the bookmarks\", \"save it among the favourites with a short description\". Write the "
+                    "description yourself from what you know of the page when they do not give one. The same address "
+                    "again updates its words. Signed with your session. Web addresses only (http/https); a file or "
+                    "folder of this machine is starred in Argus's file browser instead.",
+     "inputSchema": {"type": "object", "properties": {
+         "url": {"type": "string", "description": "https://… (a bare example.com gets https://)"},
+         "title": {"type": "string", "description": "A short name, a few words"},
+         "note": {"type": "string", "description": "One or two sentences: what it is, why it is kept"}},
+         "required": ["url"]}},
+    {"name": "bookmark_set",
+     "description": "Change a bookmark: its title, its description or its address. Forgetting one is the request "
+                    "`bookmark_delete`.",
+     "inputSchema": {"type": "object", "properties": {
+         "bookmark": {"type": "string", "description": "Its number, e.g. \"#4\" or \"4\""},
+         "url": {"type": "string"}, "title": {"type": "string"}, "note": {"type": "string"}},
+         "required": ["bookmark"]}},
     {"name": "notes",
      "description": "The person's notes in Argus (the Notes screen), the latest first: name, first line, and the "
                     "path of the plain file. When asked about \"my notes\" or \"the note on X\", look here first.",
@@ -616,6 +641,29 @@ def _todo_add(a: Argus, args: dict) -> str:
     return f"added #{said['n']}: {said['note']}" + _due_words(said)
 
 
+def _bookmark_line(x: dict) -> str:
+    return f"#{x['n']} {x['title'] or x['url']}" + (f" — {x['url']}" if x["title"] else "") + (
+        f"\n    {x['note']}" if x.get("note") else "") + (f"  (by {x['by']})" if x.get("by") else "")
+
+
+def _bookmarks(a: Argus, args: dict) -> str:
+    words = str(args.get("find") or "").lower().split()
+    items = [x for x in sorted(a.bookmarks(), key=lambda x: x.get("n", 0))
+             if all(w in f"{x['url']} {x['title']} {x['note']}".lower() for w in words)]
+    return "\n".join(map(_bookmark_line, items)) or ("no bookmark matches that" if words else "no bookmarks yet")
+
+
+def _bookmark_add(a: Argus, args: dict) -> str:
+    said = a.bookmark(url=args["url"], title=args.get("title"), note=args.get("note"), by=a.me())
+    return ("already kept, words brought up to date: " if said.get("already") else "kept: ") + _bookmark_line(said)
+
+
+def _bookmark_set(a: Argus, args: dict) -> str:
+    said = a.bookmark(url=args.get("url"), title=args.get("title"), note=args.get("note"),
+                      ident=str(args["bookmark"]), by=a.me())
+    return "changed: " + _bookmark_line(said)
+
+
 def _due_words(item: dict) -> str:
     if not item.get("due"):
         return ""
@@ -709,7 +757,7 @@ def _prompts(a: Argus, _args: dict) -> str:
 
 
 DO = {"who": _who, "ring": _ring, "ask": _ask, "relay": _relay, "open_desk": _open_desk, "rename_desk": _rename_desk, "launchers": _launchers,
-      "start_agent": _start, "team_task": _team_task, "team_done": _team_done, "team_check": _team_check, "team_propose": _team_propose, "request": _request, "request_status": _request_status, "close_gone_windows": _close_gone, "computers": _computers, "needs": _needs, "todos": _todos, "todo_set": _todo_set, "todo_add": _todo_add, "notes": _notes, "note_read": _note_read, "note_new": _note_new, "note_add": _note_add, "note_write": _note_write, "note_rename": _note_rename, "note_delete": _note_delete, "teams": _teams, "worktree": _worktree, "prompts": _prompts, "worktrees": _worktrees, "actions": _actions, "bells": _bells, "wait_for_files": _wait_for_files, "browser_login": _browser_login, **BROWSER}
+      "start_agent": _start, "team_task": _team_task, "team_done": _team_done, "team_check": _team_check, "team_propose": _team_propose, "request": _request, "request_status": _request_status, "close_gone_windows": _close_gone, "computers": _computers, "needs": _needs, "todos": _todos, "todo_set": _todo_set, "todo_add": _todo_add, "bookmarks": _bookmarks, "bookmark_add": _bookmark_add, "bookmark_set": _bookmark_set, "notes": _notes, "note_read": _note_read, "note_new": _note_new, "note_add": _note_add, "note_write": _note_write, "note_rename": _note_rename, "note_delete": _note_delete, "teams": _teams, "worktree": _worktree, "prompts": _prompts, "worktrees": _worktrees, "actions": _actions, "bells": _bells, "wait_for_files": _wait_for_files, "browser_login": _browser_login, **BROWSER}
 
 
 # ------------------------------------------------------------------ the wire

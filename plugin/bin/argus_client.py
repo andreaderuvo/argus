@@ -480,6 +480,26 @@ class Argus:
         from urllib.parse import quote
         return self.call("PATCH", f"/api/todo/{quote(str(ident))}", body)
 
+    def bookmarks(self) -> list[dict]:
+        """The bookmarks kept in Argus: `{n, url, title, note, by, ...}` each, newest first. `n` is
+        the number shown beside it, given once and never reused."""
+        return self.call("GET", "/api/bookmarks").get("items") or []
+
+    def bookmark(self, url: str | None = None, title: str | None = None, note: str | None = None,
+                 ident: str | int | None = None, by: str = "") -> dict:
+        """Keep a web address (`url`, with a `title` and a `note` saying what it is), or change one:
+        `ident` is its number (4, "#4") or id. The same address kept twice is one bookmark, its words
+        brought up to date (`already: true` in the answer). There is no forgetting one from here —
+        that is the request `bookmark_delete`."""
+        body: dict = {"by": by or os.environ.get("ARGUS_SESSION", "")}
+        for k, v in (("url", url), ("title", title), ("note", note)):
+            if v is not None:
+                body[k] = v
+        if ident is None:
+            return self.call("POST", "/api/bookmarks", body)
+        from urllib.parse import quote
+        return self.call("PATCH", f"/api/bookmarks/{quote(str(ident).lstrip('#'))}", body)
+
     def teams(self) -> list[dict]:
         """The teams on this machine: goal, round, status, and each step's state and outcome.
         Read only — starting, pausing and stopping one is the person's."""
@@ -613,6 +633,9 @@ def _as_mcp(args) -> int:
         "todo": lambda: (("todo_add", {"note": args.item, "due": args.due, "remind": args.remind}) if args.verb == "add" else
                          ("todo_set", {"todo": args.item, "status": args.status, "note": args.note,
                                        "due": args.due, "remind": args.remind})),
+        "bookmarks": lambda: ("bookmarks", {}),
+        "bookmark": lambda: (("bookmark_add", {"url": args.item, "title": args.title, "note": args.note}) if args.verb == "add" else
+                             ("bookmark_set", {"bookmark": args.item, "url": args.url, "title": args.title, "note": args.note})),
         "worktree": lambda: ("worktree", {"repo": args.repo, "branch": args.branch}),
         "prompts": lambda: ("prompts", {}),
         "worktrees": lambda: ("worktrees", {"path": args.path}),
@@ -689,7 +712,7 @@ def main(argv: list[str] | None = None) -> int:
     rq = subs.add_parser("request", help="ask the person to have something done this key cannot do (they tap Do it / No)")
     rq.add_argument("action", help="start_team, team_go, team_pause, team_stop, team_reset, team_restart, "
                                    "kill_session, rename_session, close_desk, start_agent, remove_worktree, "
-                                   "todo_delete, update_plugin, reload_plugins")
+                                   "todo_delete, bookmark_delete, update_plugin, reload_plugins")
     rq.add_argument("args", nargs="*", metavar="KEY=VALUE", help="e.g. team=\"Kraken paper\" desk=Trading")
     rq.add_argument("--why", default="")
     rq.add_argument("--wait", type=float, default=300)
@@ -726,6 +749,13 @@ def main(argv: list[str] | None = None) -> int:
     to.add_argument("--note", help="new words for it (set)")
     to.add_argument("--due", help="a deadline: 2026-10-20 or 2026-10-20T15:00 (\"\" takes it away)")
     to.add_argument("--remind", type=int, choices=[0, 15, 60, 1440, 10080], help="ring this many minutes before it")
+    subs.add_parser("bookmarks", help="the person's bookmarks: web addresses kept, each with a description")
+    bm = subs.add_parser("bookmark", help="keep a web address, or change one: bookmark add URL --title T --note \"what it is\" | bookmark set 4 --note …")
+    bm.add_argument("verb", choices=["add", "set"])
+    bm.add_argument("item", help="the address (add), or the bookmark's number (set)")
+    bm.add_argument("--title", help="a short name for it")
+    bm.add_argument("--note", help="a line saying what it is")
+    bm.add_argument("--url", help="a new address for it (set)")
     wl = subs.add_parser("worktrees", help="the repository a path is in, and every checkout of it")
     wl.add_argument("path", nargs="?", default=os.getcwd())
     subs.add_parser("actions", help="what this key may request, for the person's Do it / No")
@@ -754,7 +784,7 @@ def main(argv: list[str] | None = None) -> int:
     subs.add_parser("prompts", help="the person's prompt library")
 
     args = ap.parse_args(argv)
-    MCP_VERBS = {"ask", "desk", "launchers", "status", "computers", "browser", "needs", "todos", "todo", "worktree", "prompts", "notes", "note", "worktrees", "actions", "bells", "wait"}
+    MCP_VERBS = {"ask", "desk", "launchers", "status", "computers", "browser", "needs", "todos", "todo", "bookmarks", "bookmark", "worktree", "prompts", "notes", "note", "worktrees", "actions", "bells", "wait"}
     if args.what in MCP_VERBS:
         try:
             return _as_mcp(args)

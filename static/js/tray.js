@@ -1,4 +1,5 @@
 // <imports> generated from what this file uses; edit the code, not this list
+import { isBookmarked, keepBookmark, watchBookmarks } from '/js/bookmarks.js';
 import { savePrefs } from '/js/core.js';
 import { restartAgent } from '/js/counts.js';
 import { ask, copies, copyText, modal, showText, ticked, toast } from '/js/dialogs.js';
@@ -431,9 +432,21 @@ export function attachTray(host, wsId, extras, deliver) {
        *  a favourite is a place on this machine. Resolved first, since what a terminal printed
        *  may be relative to the session's folder. */
       const starred = () => Object.values(favs || {}).flat().some((f) => f?.path === item.text);
-      const star = item.url ? null : el('button', { className: `winbtn traystar${starred() ? ' on' : ''}`,
+      /* A web address is starred into the bookmarks (bookmarks.js): kept for every desk, where an
+       *  agent or the Bookmarks screen can give it a description. */
+      const urlStar = item.url ? el('button', { className: `winbtn traystar traymark${isBookmarked(item.text) ? ' on' : ''}`,
+        title: isBookmarked(item.text) ? t('In your bookmarks') : t('Keep it in Bookmarks') }, icon('star')) : null;
+      if (urlStar) {
+        urlStar.onclick = async (e) => {
+          e.stopPropagation();
+          if (!isBookmarked(item.text)) await keepBookmark(item.text);
+          else go('/bookmarks');
+          draw();
+        };
+      }
+      const star = item.url ? urlStar : el('button', { className: `winbtn traystar${starred() ? ' on' : ''}`,
         title: starred() ? t('Starred — press to remove it from the favourites') : t('Star it: kept in the sidebar') }, icon('star'));
-      if (star) {
+      if (star && !item.url) {
         star.onclick = async (e) => {
           e.stopPropagation();
           const found = await locatePaths([item.text], item.from);
@@ -472,9 +485,12 @@ export function attachTray(host, wsId, extras, deliver) {
   trayWatch.set(wsId, draw);
   draw();
   sweep();
+  // Which URLs are already bookmarks, for their stars: read once, then kept up to date.
+  const unwatchMarks = watchBookmarks(draw);
   return {
     dispose: () => {
       clearInterval(clock);
+      unwatchMarks();
       if (trayWatch.get(wsId) === draw) trayWatch.delete(wsId);
     },
     relayout: () => {},
