@@ -116,7 +116,11 @@ export function dictateButton({ onText, onInterim = null, cls = '', bubble = fal
         toast(t('The microphone was refused: allow it for this address in the browser (the icon beside the address)'), true);
       } else if (ev.error === 'network') {
         toast(t('The browser’s speech service could not be reached'), true);
-      } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
+      } else if (ev.error === 'no-speech' || ev.error === 'audio-capture') {
+        // Silence where there should be a voice: on a Mac, nearly always the system not lending the microphone
+        // to the browser — the page is allowed, the browser gets nothing, and nothing said so (2026-12-15).
+        toast(t('Nothing was heard: check the system lets the browser use the microphone (on a Mac: System Settings → Privacy & Security → Microphone), and which microphone is chosen'), true);
+      } else if (ev.error !== 'aborted') {
         toast(t('Dictation stopped: {why}', { why: ev.error }), true);
       }
     };

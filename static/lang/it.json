@@ -2217,6 +2217,7 @@
   "This page may use the microphone: dictate with the microphone button beside the line box and on a terminal’s title bar.": "Questa pagina può usare il microfono: detta con il pulsante del microfono accanto alla casella della riga e nella barra del titolo di un terminale.",
   "If Keychain Access says “error -25294”, do it from Terminal instead (it asks for your password):": "Se Accesso Portachiavi dice “errore -25294”, fallo invece dal Terminale (chiede la password):",
   "in Terminal": "nel Terminale",
-  "Dictate: hold and talk, or tap to start and tap to stop": "Detta: tieni premuto e parla, oppure tocca per iniziare e tocca per fermare"
+  "Dictate: hold and talk, or tap to start and tap to stop": "Detta: tieni premuto e parla, oppure tocca per iniziare e tocca per fermare",
+  "Nothing was heard: check the system lets the browser use the microphone (on a Mac: System Settings → Privacy & Security → Microphone), and which microphone is chosen": "Non si è sentito niente: controlla che il sistema lasci il microfono al browser (sul Mac: Impostazioni di Sistema → Privacy e sicurezza → Microfono) e quale microfono è scelto"
  }
 }
