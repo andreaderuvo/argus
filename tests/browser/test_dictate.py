@@ -11,8 +11,8 @@ FAKE_SPEECH = """
 window.SpeechRecognition = window.webkitSpeechRecognition = class {
   start() { setTimeout(() => {
     const said = (text, isFinal) => ({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal })] });
-    this.onresult?.(said('ciao', false));
-    setTimeout(() => { this.onresult?.(said('ciao mondo', true)); this.onend?.(); }, 60);
+    this.onresult?.(said('hello', false));
+    setTimeout(() => { this.onresult?.(said('hello world', true)); this.onend?.(); }, 60);
   }, 30); }
   stop() {}
 };
@@ -35,7 +35,7 @@ def test_the_line_box_takes_what_is_dictated(make_page, argus):
     page.wait("!!document.querySelector('#compose .dictate') && !document.getElementById('compose').hidden", what="the 🎤 by the line box")
     page.eval("document.querySelector('#compose textarea').value = 'ls'")
     page.click("#compose .dictate")
-    page.wait("document.querySelector('#compose textarea').value === 'ls ciao mondo'", what="the phrase after what was typed")
+    page.wait("document.querySelector('#compose textarea').value === 'ls hello world'", what="the phrase after what was typed")
     page.wait("!document.querySelector('#compose .dictate').classList.contains('dictating')", what="the 🎤 off when it ends")
 
 

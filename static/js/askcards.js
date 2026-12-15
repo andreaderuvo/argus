@@ -19,9 +19,14 @@ export function showAsk(question) {
   if (!question?.id || question.answered_at || shown.has(question.id)) return;
   const answers = el('div', { className: 'askbuttons' });
   const card = el('div', { className: 'toast askcard', role: 'alertdialog' }, [
+    // The words scroll inside the card and the answers stay under them, always in sight: a long request
+    // (or a zoomed page) pushed Do it below the screen ("when the message is long the Do it button is
+    // not visible", 2026-12-15).
     el('span', { className: 'toasttext' }, [
-      el('b', { textContent: `${question.session || question.who || t('an agent')}: ` }),
-      agentWords(question.text),
+      el('span', { className: 'askwords' }, [
+        el('b', { textContent: `${question.session || question.who || t('an agent')}: ` }),
+        agentWords(question.text),
+      ]),
       answers,
     ]),
     toastCopy(() => question.text || ''),

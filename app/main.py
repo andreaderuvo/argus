@@ -644,9 +644,9 @@ async def start_https(app: FastAPI) -> dict:
     except OSError as e:
         sock.close()
         raise ValueError(f"port {port} is not free: {e.strerror}") from e
-    sock.set_inheritable(True)
     server = uvicorn.Server(config)
     app.state.https_server = server
+    app.state.https_sock = sock
     app.state.https_task = asyncio.create_task(server.serve(sockets=[sock]))
     for _ in range(50):
         if server.started or app.state.https_task.done():
@@ -657,12 +657,18 @@ async def start_https(app: FastAPI) -> dict:
 
 async def stop_https(app: FastAPI) -> None:
     server, task = getattr(app.state, "https_server", None), getattr(app.state, "https_task", None)
-    app.state.https_server = app.state.https_task = None
+    sock = getattr(app.state, "https_sock", None)
+    app.state.https_server = app.state.https_task = app.state.https_sock = None
     if server:
         server.should_exit = True
     if task:
         with contextlib.suppress(Exception, asyncio.CancelledError):
             await asyncio.wait_for(task, 10)
+    # The listening socket is ours (bound in start_https): uvicorn's shutdown leaves a socket it was handed
+    # open, and the port went on accepting connections nobody answered.
+    if sock:
+        with contextlib.suppress(OSError):
+            sock.close()
 
 
 def create_app(cfg: Config) -> FastAPI:
@@ -3853,6 +3859,9 @@ def main(argv: list[str] | None = None) -> int:
                         version=f"argus {VERSION}" + (f" ({made['describe'] or made['short']}, {made['date'][:10]})" if made else ""))
     parser.add_argument("-c", "--config", type=Path, help="config file (created with a fresh token on first run)")
     parser.add_argument("-l", "--listen", help="override `listen`, e.g. 0.0.0.0:8080")
+    parser.add_argument("--https", metavar="PORT",
+                        help="also serve https on this port, with Argus's own certificate (`https_listen`; 0 = not this time). "
+                             "Settings → Microphone and https keeps the choice")
     parser.add_argument("-r", "--root", action="append", default=[], type=Path, help="override `roots` (repeatable)")
     parser.add_argument(
         "--socket",
@@ -3900,6 +3909,10 @@ def main(argv: list[str] | None = None) -> int:
         cfg, created = Config.load_or_create(config_path)
         if args.listen:
             cfg.listen = args.listen
+        if args.https is not None:
+            if not str(args.https).isdigit():
+                raise ConfigError(f"--https takes a port: {args.https}")
+            cfg.https_listen = f"{parse_listen(cfg.listen)[0]}:{args.https}" if int(args.https) else ""
         if args.root:
             cfg.roots = args.root
         if args.socket:

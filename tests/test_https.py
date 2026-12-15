@@ -25,6 +25,28 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+def listening_socket_is_close_on_exec(pid: int, port: int) -> bool:
+    """The socket listening on `port` in process `pid` carries O_CLOEXEC (read from /proc)."""
+    inodes = set()
+    for table in ("/proc/net/tcp", "/proc/net/tcp6"):
+        for line in Path(table).read_text().splitlines()[1:]:
+            f = line.split()
+            if f[3] == "0A" and int(f[1].rsplit(":", 1)[1], 16) == port:
+                inodes.add(f[9])
+    found = False
+    for fd in Path(f"/proc/{pid}/fd").iterdir():
+        try:
+            target = os.readlink(fd)
+        except OSError:
+            continue
+        if target.startswith("socket:[") and target[8:-1] in inodes:
+            found = True
+            flags = next(int(x.split()[1], 8) for x in (Path(f"/proc/{pid}/fdinfo/{fd.name}").read_text().splitlines()) if x.startswith("flags:"))
+            if not flags & 0o2000000:
+                return False
+    return found
+
+
 def test_the_authority_signs_a_certificate_for_the_machine_s_names(tmp_path):
     cfg = tmp_path / "config.yaml"
     p = certs.ensure(cfg, ["192.0.2.7"])
@@ -84,10 +106,16 @@ def test_https_is_turned_on_and_off_beside_http_without_a_restart(tmp_path):
         assert httpx.get(f"https://localhost:{https}/api/https", headers=h, verify=trusted).status_code == 200
         assert httpx.get(f"https://localhost:{https}/api/https", verify=trusted).status_code == 401, "the same gate"
         assert f"https_listen: 127.0.0.1:{https}" in cfg.read_text()
+        # Not handed down to what Argus starts: a terminal's tmux client kept the port open after it was off.
+        assert listening_socket_is_close_on_exec(proc.pid, https)
         # The http address never stopped.
         assert httpx.get(f"{base}/api/https", headers=h).status_code == 200
         # Off: the address goes, the line is cleared.
         assert not httpx.post(f"{base}/api/https", headers=h, json={"on": False}).json()["running"]
+        # Really gone: the port refuses (it once went on accepting connections nobody answered).
+        time.sleep(0.3)
+        with socket.socket() as probe:
+            assert probe.connect_ex(("127.0.0.1", https)) != 0, "the port still listens"
         with pytest.raises(httpx.HTTPError):
             httpx.get(f"https://localhost:{https}/", verify=trusted, timeout=3)
         assert "https_listen: ''" in cfg.read_text()
@@ -114,6 +142,32 @@ def test_https_is_turned_on_and_off_beside_http_without_a_restart(tmp_path):
                 time.sleep(0.2)
         else:
             pytest.fail("https did not come back after a restart")
+    finally:
+        proc.terminate()
+        proc.wait(timeout=20)
+        subprocess.run(["tmux", "-L", sock, "kill-server"], capture_output=True)
+
+
+def test_the_command_line_turns_it_on_for_a_run(tmp_path):
+    http, https = free_port(), free_port()
+    token = "t" * 32
+    sock = f"argus-httpscli-{os.getpid()}"
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text(yaml.safe_dump({"token": token, "listen": f"127.0.0.1:{http}", "roots": [str(tmp_path)], "tmux_socket": sock}))
+    env = dict(os.environ, HOME=str(tmp_path), ARGUS_OLD_TOOLS="off")
+    proc = subprocess.Popen([sys.executable, "-m", "app.main", "--config", str(cfg), "--socket", sock, "--https", str(https)],
+                            env=env, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(150):
+            try:
+                said = httpx.get(f"https://localhost:{https}/api/https", headers={"authorization": f"Bearer {token}"}, verify=False)
+                break
+            except httpx.HTTPError:
+                time.sleep(0.2)
+        else:
+            pytest.fail("no https from --https")
+        assert said.json()["running"] and said.json()["port"] == https
+        assert "https_listen" not in cfg.read_text(), "the command line is for this run; Settings keeps a choice"
     finally:
         proc.terminate()
         proc.wait(timeout=20)
