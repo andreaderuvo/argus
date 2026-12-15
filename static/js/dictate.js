@@ -11,12 +11,13 @@
  * none of this and is said first.
  */
 // <imports> generated from what this file uses; edit the code, not this list
+import { savePrefs } from '/js/core.js';
 import { copyText, toast } from '/js/dialogs.js';
 import { el } from '/js/dom.js';
 import { icon } from '/js/icons.js';
 import { getJSON, postJSON } from '/js/reconnect.js';
 import { go } from '/js/router.js';
-import { token } from '/js/state.js';
+import { prefs, token } from '/js/state.js';
 import { preferredLanguage, t } from '/js/words.js';
 // </imports>
 
@@ -29,8 +30,23 @@ export function canDictate() {
 
 const SPEECH = { it: 'it-IT', en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
 
+/* The language spoken is not the language of the menus: someone reading Argus in English may well talk
+ * Italian, and recognition set to English heard Italian as nothing (2026-12-15). So: the one chosen in
+ * Settings, else the browser's own language, else the page's. */
+const SPOKEN = [['it-IT', 'Italiano'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['es-ES', 'Español'],
+  ['fr-FR', 'Français'], ['de-DE', 'Deutsch'], ['pt-PT', 'Português']];
+
 function speechLanguage() {
-  return SPEECH[preferredLanguage(Object.keys(SPEECH))] || navigator.language || 'en-US';
+  return prefs.speechLang || navigator.language || SPEECH[preferredLanguage(Object.keys(SPEECH))] || 'en-US';
+}
+
+function spokenRow() {
+  const pick = el('select', { id: 'speechlang', className: 'speechlang' }, [
+    el('option', { value: '', textContent: t('as the browser: {lang}', { lang: navigator.language || '?' }) }),
+    ...SPOKEN.map(([code, name]) => el('option', { value: code, textContent: name }))]);
+  pick.value = prefs.speechLang || '';
+  pick.onchange = () => { prefs.speechLang = pick.value || undefined; if (!pick.value) delete prefs.speechLang; savePrefs(); };
+  return el('label', { className: 'micspoken' }, [el('span', { textContent: t('The language you speak') }), pick]);
 }
 
 let listening = null;           // { rec, button } while one microphone is open: one at a time
@@ -241,7 +257,7 @@ export function secureMicRows() {
       : t('This page may use the microphone, but this browser cannot turn speech into text.') })])
     : el('p', { className: 'backupline off' }, [icon('warn'), el('span', { textContent:
       t('This page cannot use the microphone: it is plain http to a network address, and browsers allow the microphone only over https.') })]);
-  box.append(head, systemDictation());
+  box.append(head, ...(Recognition() ? [spokenRow()] : []), systemDictation());
 
   if (!window.isSecureContext) {
     if (CHROMIUM[kind]) box.append(chromiumGuide(kind));

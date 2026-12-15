@@ -2218,6 +2218,8 @@
   "If Keychain Access says “error -25294”, do it from Terminal instead (it asks for your password):": "If Keychain Access says “error -25294”, do it from Terminal instead (it asks for your password):",
   "in Terminal": "in Terminal",
   "Dictate: hold and talk, or tap to start and tap to stop": "Dictate: hold and talk, or tap to start and tap to stop",
-  "Nothing was heard: check the system lets the browser use the microphone (on a Mac: System Settings → Privacy & Security → Microphone), and which microphone is chosen": "Nothing was heard: check the system lets the browser use the microphone (on a Mac: System Settings → Privacy & Security → Microphone), and which microphone is chosen"
+  "Nothing was heard: check the system lets the browser use the microphone (on a Mac: System Settings → Privacy & Security → Microphone), and which microphone is chosen": "Nothing was heard: check the system lets the browser use the microphone (on a Mac: System Settings → Privacy & Security → Microphone), and which microphone is chosen",
+  "as the browser: {lang}": "as the browser: {lang}",
+  "The language you speak": "The language you speak"
  }
 }

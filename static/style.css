@@ -5387,6 +5387,8 @@ dialog.sheet .sheetfoot button.primary:disabled { opacity: .45; filter: saturate
 
 /* Dictation (dictate.js): the 🎤 lit red while it listens; the words being made out, over a terminal. */
 .dictate { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.securemic .micspoken { display: flex; align-items: center; gap: .6rem; margin: .5rem 0; }
+.securemic .micspoken select { width: auto; }
 .dictate.micfloat {
   position: absolute; right: 22px; bottom: 38px; z-index: 5;
   width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; padding: 0;

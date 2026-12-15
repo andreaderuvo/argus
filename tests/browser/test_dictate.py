@@ -127,3 +127,19 @@ def test_held_down_it_listens_and_letting_go_writes(make_page, argus):
     assert page.eval("window.__listening === true"), "a tap leaves it on"
     page.click("#compose .dictate")
     page.wait("window.__listening === false", what="a second tap stops it")
+
+
+def test_the_spoken_language_is_chosen_apart_from_the_menus(make_page, argus):
+    """Menus in English, speech in Italian: recognition set to the menus' language heard nothing (2026-12-15)."""
+    argus.tmux("new-session", "-d", "-s", "spoken", "-x", "80", "-y", "24")
+    argus.api("/api/prefs", "PATCH", {"changes": {"composeBar": True, "lang": "en"}})
+    page = make_page(route="#/files")
+    page.eval("""window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() { window.__lang = this.lang; setTimeout(() => this.onend?.(), 10); } stop() {} }; 0""")
+    page.route("#/settings?at=securemic")
+    page.wait("!!document.getElementById('speechlang')", what="the spoken language")
+    page.eval("const s = document.getElementById('speechlang'); s.value = 'it-IT'; s.dispatchEvent(new Event('change')); 0")
+    page.route("#/term?s=spoken")
+    page.wait("!!document.querySelector('#compose .dictate') && !document.getElementById('compose').hidden", what="a microphone")
+    page.click("#compose .dictate")
+    page.wait("window.__lang === 'it-IT'", what="recognition in Italian")
