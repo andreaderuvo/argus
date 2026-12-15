@@ -5382,3 +5382,32 @@ dialog.sheet .sheetfoot button.primary:disabled { opacity: .45; filter: saturate
 #bootfail button { padding: .45rem 1.2rem; }
 /* The open terminal's rename (termpaths.js decorateTerm): on a phone the name itself is the button. */
 @media (max-width: 559px) { #alt.termrename { display: none; } body.term #title { cursor: pointer; } }
+
+/* Dictation (dictate.js): the 🎤 lit red while it listens; the words being made out, over a terminal. */
+.dictate.dictating, .winbtn.dictate.dictating { color: #fff; background: var(--danger, #d64545); border-color: transparent;
+  animation: micpulse 1.4s ease-in-out 3; }
+@keyframes micpulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--danger, #d64545) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .dictate.dictating { animation: none; } }
+.dictatebubble { position: fixed; z-index: 60; max-width: 300px; padding: .4rem .65rem; border-radius: 8px; font-size: .82rem;
+  background: var(--panel, var(--bg)); color: var(--text); border: 1px solid var(--line); box-shadow: 0 6px 20px rgb(0 0 0 / 25%); }
+#compose .dictate svg { width: 1.1rem; height: 1.1rem; }
+
+/* Settings → Microphone and https (dictate.js secureMicRows). */
+.securemic { display: flex; flex-direction: column; gap: .55rem; padding: .3rem .9rem .6rem; }
+.securemic .row.setting { margin: 0 -.9rem; }
+.securemic .httpsport { width: 6.5rem; flex: none; }
+.securemic .micfp { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.securemic p { margin: 0; }
+.securemic .micguide { display: flex; flex-direction: column; gap: .35rem; }
+.securemic .micsteps { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: .45rem; }
+.securemic .micstep { display: flex; align-items: center; gap: .5rem; margin-top: .3rem; padding: .35rem .5rem; border-radius: 8px;
+  background: color-mix(in srgb, var(--dim) 10%, transparent); }
+.securemic .micstep .grow { display: flex; flex-direction: column; min-width: 0; }
+.securemic .micstep code { overflow-wrap: anywhere; font-size: .8rem; }
+.securemic .micothers summary { cursor: pointer; color: var(--dim); }
+.securemic .micothers > * + * { margin-top: .5rem; }
+.securemic .micothers h4 { margin: .6rem 0 .2rem; font-size: .85rem; }
+.securemic .settingsub { margin: .6rem 0 0; font-size: .9rem; }
+.securemic .micacts { display: flex; gap: .5rem; flex-wrap: wrap; }
+.securemic .micacts a { text-decoration: none; display: inline-flex; align-items: center; gap: .35rem; }
+.securemic .bad { color: var(--danger); }

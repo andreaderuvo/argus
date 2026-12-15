@@ -4,6 +4,7 @@ import { FitAddon } from '/vendor/xterm-6.0.0/addon-fit.mjs';
 import { ring } from '/js/bells.js';
 import { savePrefs } from '/js/core.js';
 import { ask, copyText, toast } from '/js/dialogs.js';
+import { dictateButton } from '/js/dictate.js';
 import { el, enc } from '/js/dom.js';
 import { dropOnSession, takesDrops } from '/js/filerows.js';
 import { allVars, fillBaton, mark, markRe, situationOf, typeInto, valueFor } from '/js/handover.js';
@@ -1458,8 +1459,22 @@ export async function screenTerm(name) {
   const fine = matchMedia('(pointer: fine)').matches;
   const noKeyboard = !fine && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
   const composeOn = prefs.composeBar === undefined ? noKeyboard : !!prefs.composeBar;
+  // Dictated into the box: the words being made out shown as they come, each finished phrase kept.
+  const mic = dictateButton({
+    cls: 'ghost dup',
+    onText: (text) => {
+      if (!text) return;
+      const before = line.value.replace(/\s+$/, '');
+      line.value = before ? `${before} ${text}` : text;
+      line.dispatchEvent(new Event('input'));
+    },
+    onInterim: (text) => {
+      line.placeholder = text || t('write a line, then send');
+    },
+  });
   const compose = el('div', { id: 'compose', hidden: !composeOn }, [
     line,
+    mic,
     el('button', { className: 'ghost dup', title: t('Put it in without running it'), textContent: '↵', onclick: () => deliver(false) }),
     el('button', { className: 'primary inline', textContent: t('Send'), onclick: () => deliver(true) }),
   ]);

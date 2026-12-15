@@ -5,6 +5,7 @@ import { attachChanges } from '/js/changes.js';
 import { savePrefs } from '/js/core.js';
 import { agentStates, paintAllSeen, paintDeskStates, restartAgent, seeEverything } from '/js/counts.js';
 import { ask, confirmBox, confirmWithCheck, copyText, modal, popMenu, showText, toast, undoToast } from '/js/dialogs.js';
+import { canDictate, dictateButton } from '/js/dictate.js';
 import { el } from '/js/dom.js';
 import { holdFor, makeFolders, offerToMake } from '/js/filerows.js';
 import { GROUND, addTurn, allVars, attachMessages, bridgeDeadline, bridgePath, bridgeTurns, chooseDeskSet, deskSetName, fillBaton, messagesChanged, noteDeskFolder, ownSetFor, planPath, setRepaintPair, typeInto, unknownVars, varSetNamed, varSets } from '/js/handover.js';
@@ -886,6 +887,9 @@ export async function screenWall() {
         });
         handle.onSubmitted?.((line) => submittedAlso(entry, line));
       }
+      // Dictation into the terminal (dictate.js): typed, never sent — only where this page can dictate.
+      const mic = spec.kind === 'term' && canDictate() ? dictateButton({ cls: 'winbtn', bubble: true, onText: (text) => { if (text) handle.send(`${text} `); } }) : null;
+      if (mic) extras.append(mic);
       if (spec.kind === 'term') extras.append(copyButton(handle, 'winbtn'), relabel, renew, doom, quiet, dress, chain, ...sizeButtons(handle, 'winbtn'));
       /* What this session changed, beside it: shown once its folder turns out to be in a git
        *  repository, so a shell in /tmp does not carry a button that can only say "not a repo". */

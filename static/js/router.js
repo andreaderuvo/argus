@@ -153,7 +153,7 @@ export async function render() {
     if (path === '/needs') return await (await import('/js/needs.js')).screenNeeds();
     if (path === '/agents') return await (await import('/js/agentcan.js')).screenAgents(q.get('q') || '');
     if (path === '/tour') return await (await import('/js/argusmap.js')).screenTour();
-    if (path === '/settings') return await screenSettings();
+    if (path === '/settings') return await screenSettings(q.get('at') || '');
     if (path === '/tmuxconf') return await screenTmuxConf();
     if (path === '/placeholders') return await screenMessages('vars');
     if (path === '/prompts' || path === '/messages') return await screenMessages('messages');

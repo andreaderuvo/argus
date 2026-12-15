@@ -1,6 +1,6 @@
 // App shell only. The API and the terminal must never be served from a cache — stale
 // file listings are confusing, and a cached WebSocket is meaningless.
-const CACHE = 'argus-v384';
+const CACHE = 'argus-v385';
 const SHELL = [
   '/',
   '/style.css',
@@ -14,6 +14,7 @@ const SHELL = [
   '/js/words.js',
   '/js/reconnect.js',
   '/js/dialogs.js',
+  '/js/dictate.js',
   '/js/icons.js',
   '/js/fileicons.js',
   '/js/filerows.js',

@@ -3040,6 +3040,74 @@
     ]
    }
   },
+  "/api/https": {
+   "get": {
+    "description": "`on`, `listen`, `port`, `running`, and \u2014 once made \u2014 the authority's `fingerprint` (to check the\nfile a device installs) and the `names` the certificate holds.",
+    "operationId": "getApiHttps",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Https State Api Https Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "The https address beside the http one",
+    "tags": [
+     "Setup"
+    ]
+   },
+   "post": {
+    "description": "`{on: true, port?: 8443}` makes the authority and the certificate if needed, writes `https_listen`\nin the config and starts serving at once; `{on: false}` stops it and clears the line. The http\naddress is never touched.",
+    "operationId": "postApiHttps",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Https Switch Api Https Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Turn the https address on or off",
+    "tags": [
+     "Setup"
+    ]
+   }
+  },
   "/api/journal": {
    "delete": {
     "description": "Everything, or everything before a cutoff given in seconds.\n\nThe deletion is recorded like any other change \u2014 the middleware sees this request and\nwrites it down \u2014 so the journal always says that it was emptied, when, and from where.",

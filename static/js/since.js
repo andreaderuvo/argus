@@ -5,6 +5,7 @@ import { hushArgus, paintSince } from '/js/bells.js';
 import { computerRows } from '/js/computers.js';
 import { aboutSheet, savePrefs } from '/js/core.js';
 import { confirmBox, modal, toast } from '/js/dialogs.js';
+import { secureMicRows } from '/js/dictate.js';
 import { el } from '/js/dom.js';
 import { fileIcon } from '/js/fileicons.js';
 import { keepDropsRow, whereWiringRow } from '/js/filerows.js';
@@ -450,7 +451,7 @@ export async function screenJournal() {
   paint();
 }
 
-export async function screenSettings() {
+export async function screenSettings(at = '') {
   setTitle(t('Settings'));
   // Its own class, because this screen is a page to read rather than a list to scan: it
   // wants a gutter and a measure. Full-bleed rows against the icon rail on a 1280px screen
@@ -987,6 +988,7 @@ export async function screenSettings() {
       () => prefs.trustFolders !== false, (v) => { prefs.trustFolders = v; }),
     withoutAskingRows());
   // Your Mac or PC, linked through argus-bridge: a terminal on it, its browser for agents, actions.
+  wrap.append(group(t('Microphone and https')), secureMicRows());
   wrap.append(group(t('Computers')), computerRows());
   wrap.append(group(t('Backup')), backupRows());
 
@@ -1153,6 +1155,18 @@ export async function screenSettings() {
   }
 
   view.append(wrap);
+  // `#/settings?at=<id>`: straight to that part (the 🎤's "tap to see how").
+  // The section's heading, which knows how far below the stuck chips to stop (scroll-margin-top).
+  // Again once the sections that load their rows (plugins, devices, backup…) have grown above it.
+  if (at) {
+    const goThere = () => {
+      const there = document.getElementById(at);
+      const head = there?.previousElementSibling?.classList.contains('settinggroup') ? there.previousElementSibling : there;
+      head?.scrollIntoView({ block: 'start' });
+    };
+    requestAnimationFrame(goThere);
+    setTimeout(goThere, 600);
+  }
 
   const info = await serverInfo();
   view.append(el('div', { className: 'pad' }, [

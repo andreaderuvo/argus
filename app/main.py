@@ -33,7 +33,7 @@ from .auth import PROXY_COOKIE, TokenAuthMiddleware
 from .config import Config, ConfigError, default_path
 from .errors import ApiError
 from .jsongzip import JsonGzip
-from . import agentlook, agentupdate, backup, minify, procs
+from . import agentlook, agentupdate, backup, certs, minify, procs
 from .safepath import Jail, PathError
 
 VERSION = "0.1.0"
@@ -593,6 +593,13 @@ async def announcing(app: FastAPI):
         registering = None
         directing = None
         copying = None
+    # The https address beside the http one, when the config asks for it (only for a real server:
+    # it needs the config's folder for the certificates).
+    if getattr(cfg, "https_listen", "") and getattr(app.state, "config_path", None):
+        try:
+            await start_https(app)
+        except Exception as e:      # never stops the http address coming up
+            print(f"https: {e}", file=sys.stderr)
     task = None
     if getattr(cfg, "report_to", None):
         async def mine() -> dict:
@@ -610,6 +617,52 @@ async def announcing(app: FastAPI):
                 one.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await one
+        await stop_https(app)
+
+
+async def start_https(app: FastAPI) -> dict:
+    """Serve the same app in https at `cfg.https_listen`, in this process (app/certs.py): no restart, so
+    every open page and terminal carries on. The socket is bound here, so a port already taken is an
+    error to report — uvicorn binding it itself would SystemExit the whole server."""
+    import socket as _socket
+    cfg = app.state.cfg
+    running = getattr(app.state, "https_server", None)
+    if running:
+        return {"on": True, "listen": cfg.https_listen}
+    host, port = parse_listen(cfg.https_listen)
+    if port == getattr(app.state, "port", None):
+        raise ValueError("the https port must differ from the http one")
+    made = await asyncio.to_thread(certs.ensure, app.state.config_path, getattr(app.state, "addresses", None))
+    config = uvicorn.Config(app, host=host, port=port, log_level="warning", lifespan="off",
+                            ssl_certfile=str(made["cert"]), ssl_keyfile=str(made["key"]), timeout_graceful_shutdown=3)
+    config.load()
+    family = _socket.AF_INET6 if ":" in host else _socket.AF_INET
+    sock = _socket.socket(family, _socket.SOCK_STREAM)
+    try:
+        sock.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
+        sock.bind((host, port))
+    except OSError as e:
+        sock.close()
+        raise ValueError(f"port {port} is not free: {e.strerror}") from e
+    sock.set_inheritable(True)
+    server = uvicorn.Server(config)
+    app.state.https_server = server
+    app.state.https_task = asyncio.create_task(server.serve(sockets=[sock]))
+    for _ in range(50):
+        if server.started or app.state.https_task.done():
+            break
+        await asyncio.sleep(0.1)
+    return {"on": True, "listen": cfg.https_listen}
+
+
+async def stop_https(app: FastAPI) -> None:
+    server, task = getattr(app.state, "https_server", None), getattr(app.state, "https_task", None)
+    app.state.https_server = app.state.https_task = None
+    if server:
+        server.should_exit = True
+    if task:
+        with contextlib.suppress(Exception, asyncio.CancelledError):
+            await asyncio.wait_for(task, 10)
 
 
 def create_app(cfg: Config) -> FastAPI:
@@ -1036,6 +1089,65 @@ def create_app(cfg: Config) -> FastAPI:
     @app.get("/api/agent/request/{ident}", tags=["Agents"], summary="The outcome of a request")
     async def agent_request_status(request: Request, ident: str, wait: float = 0) -> dict:
         return await consent.status(request, ident, wait)
+
+    @app.get("/argus-ca.crt", include_in_schema=False)
+    async def argus_ca(request: Request) -> Response:
+        """The public certificate of this Argus's own authority (app/certs.py), to install on a device so that
+        its https address is trusted. Public on purpose: a certificate is public, and a device must fetch it
+        before it trusts anything; the authority's key never leaves the server."""
+        path = getattr(request.app.state, "config_path", None)
+        found = certs.paths(path)["ca_cert"] if path else None
+        if not found or not found.is_file():
+            raise ApiError(404, "no authority yet: turn on https in Settings → Microphone and https")
+        return Response(found.read_bytes(), media_type="application/x-x509-ca-cert",
+                        headers={"content-disposition": 'attachment; filename="argus-ca.crt"', "cache-control": "no-cache"})
+
+    @app.get("/api/https", tags=["Setup"], summary="The https address beside the http one")
+    async def https_state(request: Request) -> dict:
+        """`on`, `listen`, `port`, `running`, and — once made — the authority's `fingerprint` (to check the
+        file a device installs) and the `names` the certificate holds."""
+        state = request.app.state
+        cfg = state.cfg
+        out = {"on": bool(cfg.https_listen), "listen": cfg.https_listen, "running": bool(getattr(state, "https_server", None)),
+               "port": parse_listen(cfg.https_listen)[1] if cfg.https_listen else None, "main_tls": bool(cfg.tls()),
+               "fingerprint": None, "names": []}
+        path = getattr(state, "config_path", None)
+        if path:
+            p = certs.paths(path)
+            if p["ca_cert"].is_file():
+                out["fingerprint"] = await asyncio.to_thread(certs.ca_fingerprint, p["ca_cert"])
+            if p["names"].is_file():
+                out["names"] = json.loads(p["names"].read_text())
+        return out
+
+    @app.post("/api/https", tags=["Setup"], summary="Turn the https address on or off")
+    async def https_switch(request: Request, body: dict) -> dict:
+        """`{on: true, port?: 8443}` makes the authority and the certificate if needed, writes `https_listen`
+        in the config and starts serving at once; `{on: false}` stops it and clears the line. The http
+        address is never touched."""
+        state = request.app.state
+        cfg = state.cfg
+        path = getattr(state, "config_path", None)
+        if not path:
+            raise ApiError(409, "this Argus was started without a config file to keep it in")
+        if cfg.tls():
+            raise ApiError(409, "this Argus is already https on its own address")
+        if body.get("on"):
+            port = int(body.get("port") or 8443)
+            if not 1 <= port <= 65535 or port == state.port:
+                raise ApiError(400, "pick another port")
+            host = parse_listen(cfg.listen)[0]
+            await stop_https(request.app)
+            cfg.set_in_file(path, "https_listen", f"{host}:{port}")
+            try:
+                await start_https(request.app)
+            except (ValueError, OSError) as e:
+                cfg.set_in_file(path, "https_listen", "")
+                raise ApiError(409, str(e)) from e
+        else:
+            await stop_https(request.app)
+            cfg.set_in_file(path, "https_listen", "")
+        return await https_state(request)
 
     @app.get("/team.schema.json", include_in_schema=False)
     async def team_schema() -> Response:

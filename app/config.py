@@ -224,6 +224,9 @@ class Config:
     board_may_stop_argus: bool = False
     tls_cert: Path | None = None
     tls_key: Path | None = None
+    # A second address, in https with a certificate of Argus's own authority (app/certs.py), beside
+    # `listen`: "0.0.0.0:8443", or empty for none. Turned on from Settings → Microphone and https.
+    https_listen: str = ""
     # Set from the config path before the app is built. Per-device tokens live beside the
     # config in a file this program owns, rather than inside a file the reader hand-edits and
     # fills with comments that a YAML round-trip would erase.
@@ -440,6 +443,7 @@ class Config:
             ],
             tls_cert=Path(cert) if cert else None,
             tls_key=Path(key) if key else None,
+            https_listen=str(raw.get("https_listen") or ""),
         )
 
     def to_dict(self) -> dict:
@@ -470,6 +474,7 @@ class Config:
             "notes_dir": str(self.notes_dir) if self.notes_dir else "",
             "tls_cert": str(self.tls_cert) if self.tls_cert else None,
             "tls_key": str(self.tls_key) if self.tls_key else None,
+            "https_listen": self.https_listen,
         }
 
     def set_in_file(self, path: Path, key: str, value: object) -> None:
