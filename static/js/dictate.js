@@ -48,7 +48,7 @@ function stopListening() {
 /** A 🎤 button. Pressed: listens, `onInterim(text)` while words are being made out, `onText(text)` for each
  *  finished phrase; pressed again (or Escape, or silence) it stops. Where the page cannot dictate it explains
  *  why and offers the guide instead of doing nothing. */
-const HOLD = 400;                       // ms: held longer than this, letting go stops
+const TALK_HOLD = 400;                       // ms: held longer than this, letting go stops
 
 export function dictateButton({ onText, onInterim = null, cls = '', bubble = false } = {}) {
   const button = el('button', { type: 'button', className: `dictate ${cls}`.trim(), title: t('Dictate: hold and talk, or tap to start and tap to stop') }, icon('mic'));
@@ -66,7 +66,7 @@ export function dictateButton({ onText, onInterim = null, cls = '', bubble = fal
     start();
   });
   const release = () => {
-    if (downAt && performance.now() - downAt > HOLD && listening?.button === button) stopListening();
+    if (downAt && performance.now() - downAt > TALK_HOLD && listening?.button === button) stopListening();
     downAt = 0;
   };
   button.addEventListener('pointerup', release);
