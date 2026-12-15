@@ -5,6 +5,7 @@ speech service, so a stand-in SpeechRecognition answers with a phrase when start
 
 from __future__ import annotations
 
+import os
 import socket
 
 FAKE_SPEECH = """
@@ -46,7 +47,14 @@ def test_a_terminal_window_gets_a_microphone_where_the_page_can_dictate(make_pag
     page = make_page(route="#/files")
     page.eval(FAKE_SPEECH)
     page.route("#/wall")
-    page.wait("!!document.querySelector('.win[data-session=\"speakwin\"] .winextras .dictate')", timeout=15, what="the 🎤 in the title bar")
+    mic = "document.querySelector('.win[data-session=\"speakwin\"] > .dictate.micfloat')"
+    page.wait(f"!!{mic}", timeout=15, what="the round microphone over the terminal")
+    # Floating in the window's lower right corner, in sight and on top: never folded under the ⋮.
+    assert page.eval(f"""(() => {{ const m = {mic}.getBoundingClientRect(), w = {mic}.closest('.win').getBoundingClientRect();
+      return m.width >= 36 && w.right - m.right < 40 && w.bottom - m.bottom < 40
+        && document.elementFromPoint(m.left + m.width / 2, m.top + m.height / 2)?.closest('.dictate') === {mic}; }})()""")
+    if path := os.environ.get("ARGUS_SHOT"):
+        page.screenshot(path)
 
 
 def test_settings_say_whether_the_microphone_works_and_how(make_page):
@@ -80,3 +88,42 @@ def test_https_is_turned_on_from_settings_and_offers_the_certificate(make_page, 
     page.click("#httpson")
     page.wait("!document.querySelector('#securemic .micca') && !!document.getElementById('httpson')", timeout=20, what="off again")
     assert not argus.api("/api/https")["running"]
+
+
+HELD_SPEECH = """
+window.SpeechRecognition = window.webkitSpeechRecognition = class {
+  start() { window.__listening = true; setTimeout(() => this.onresult?.({ resultIndex: 0,
+    results: [Object.assign([{ transcript: 'held' }], { isFinal: false })] }), 30); }
+  stop() { window.__listening = false; setTimeout(() => {
+    this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: 'held words' }], { isFinal: true })] });
+    this.onend?.(); }, 20); }
+};
+0;
+"""
+
+
+def test_held_down_it_listens_and_letting_go_writes(make_page, argus):
+    """Like a voice message: hold, talk, let go ("press and release", 2026-12-15)."""
+    argus.tmux("new-session", "-d", "-s", "hold", "-x", "80", "-y", "24")
+    argus.api("/api/prefs", "PATCH", {"changes": {"composeBar": True}})
+    page = make_page(route="#/files")
+    page.eval(HELD_SPEECH)
+    page.route("#/term?s=hold")
+    page.wait("!!document.querySelector('#compose .dictate') && !document.getElementById('compose').hidden", what="the microphone")
+    x, y = page._center("document.querySelector('#compose .dictate')")
+    page.send("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y, "button": "none"})
+    page.send("Input.dispatchMouseEvent", {"type": "mousePressed", "x": x, "y": y, "button": "left", "clickCount": 1})
+    page.wait("window.__listening === true && document.querySelector('#compose .dictate').classList.contains('dictating')",
+              what="listening while held")
+    page.eval("new Promise(r => setTimeout(r, 600))")
+    assert page.eval("window.__listening === true"), "still listening while held"
+    page.send("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": x, "y": y, "button": "left", "clickCount": 1})
+    page.wait("window.__listening === false", what="let go: it stops")
+    page.wait("document.querySelector('#compose textarea').value.trim() === 'held words'", what="and what was said is written")
+    # A short tap starts it and leaves it on; a second tap stops it.
+    page.click("#compose .dictate")
+    page.wait("window.__listening === true", what="a tap starts it")
+    page.eval("new Promise(r => setTimeout(r, 500))")
+    assert page.eval("window.__listening === true"), "a tap leaves it on"
+    page.click("#compose .dictate")
+    page.wait("window.__listening === false", what="a second tap stops it")

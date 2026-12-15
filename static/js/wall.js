@@ -888,8 +888,10 @@ export async function screenWall() {
         handle.onSubmitted?.((line) => submittedAlso(entry, line));
       }
       // Dictation into the terminal (dictate.js): typed, never sent — only where this page can dictate.
-      const mic = spec.kind === 'term' && canDictate() ? dictateButton({ cls: 'winbtn', bubble: true, onText: (text) => { if (text) handle.send(`${text} `); } }) : null;
-      if (mic) extras.append(mic);
+      // A round button floating over the terminal's corner, always in sight like a voice-message button
+      // (hold, talk, let go): in the title bar it ended up under the ⋮ on a narrow window (2026-12-15).
+      const mic = spec.kind === 'term' && canDictate() ? dictateButton({ cls: 'micfloat', bubble: true, onText: (text) => { if (text) handle.send(`${text} `); } }) : null;
+      if (mic) win.append(mic);
       if (spec.kind === 'term') extras.append(copyButton(handle, 'winbtn'), relabel, renew, doom, quiet, dress, chain, ...sizeButtons(handle, 'winbtn'));
       /* What this session changed, beside it: shown once its folder turns out to be in a git
        *  repository, so a shell in /tmp does not carry a button that can only say "not a repo". */

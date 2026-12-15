@@ -2216,6 +2216,7 @@
   "Set it to Enabled, then press Relaunch at the bottom. Come back here: the microphone button works.": "Set it to Enabled, then press Relaunch at the bottom. Come back here: the microphone button works.",
   "This page may use the microphone: dictate with the microphone button beside the line box and on a terminal’s title bar.": "This page may use the microphone: dictate with the microphone button beside the line box and on a terminal’s title bar.",
   "If Keychain Access says “error -25294”, do it from Terminal instead (it asks for your password):": "If Keychain Access says “error -25294”, do it from Terminal instead (it asks for your password):",
-  "in Terminal": "in Terminal"
+  "in Terminal": "in Terminal",
+  "Dictate: hold and talk, or tap to start and tap to stop": "Dictate: hold and talk, or tap to start and tap to stop"
  }
 }

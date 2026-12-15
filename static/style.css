@@ -5386,6 +5386,16 @@ dialog.sheet .sheetfoot button.primary:disabled { opacity: .45; filter: saturate
 @media (max-width: 559px) { #alt.termrename { display: none; } body.term #title { cursor: pointer; } }
 
 /* Dictation (dictate.js): the 🎤 lit red while it listens; the words being made out, over a terminal. */
+.dictate { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dictate.micfloat {
+  position: absolute; right: 22px; bottom: 38px; z-index: 5;
+  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35); opacity: .78; transition: opacity .15s, transform .15s;
+}
+.dictate.micfloat:hover, .dictate.micfloat:focus-visible { opacity: 1; }
+.dictate.micfloat .ico { width: 20px; height: 20px; }
+.dictate.micfloat.dictating { opacity: 1; transform: scale(1.18); }
 .dictate.dictating, .winbtn.dictate.dictating { color: #fff; background: var(--danger, #d64545); border-color: transparent;
   animation: micpulse 1.4s ease-in-out 3; }
 @keyframes micpulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--danger, #d64545) 30%, transparent); } }

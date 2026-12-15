@@ -48,14 +48,38 @@ function stopListening() {
 /** A 🎤 button. Pressed: listens, `onInterim(text)` while words are being made out, `onText(text)` for each
  *  finished phrase; pressed again (or Escape, or silence) it stops. Where the page cannot dictate it explains
  *  why and offers the guide instead of doing nothing. */
+const HOLD = 400;                       // ms: held longer than this, letting go stops
+
 export function dictateButton({ onText, onInterim = null, cls = '', bubble = false } = {}) {
-  const button = el('button', { type: 'button', className: `dictate ${cls}`.trim(), title: t('Dictate') }, icon('mic'));
+  const button = el('button', { type: 'button', className: `dictate ${cls}`.trim(), title: t('Dictate: hold and talk, or tap to start and tap to stop') }, icon('mic'));
   button.setAttribute('aria-pressed', 'false');
-  button.addEventListener('pointerdown', (e) => e.stopPropagation());
+  // Two ways, like a voice message: hold it and talk, let go and it is written; or tap it once to start
+  // and once more to stop ("I like something like WhatsApp, press and release", 2026-12-15).
+  let downAt = 0;
+  button.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    if (e.button !== 0) return;
+    e.preventDefault();
+    if (listening?.button === button) { downAt = 0; stopListening(); return; }
+    downAt = performance.now();
+    try { button.setPointerCapture(e.pointerId); } catch { /* gone */ }
+    start();
+  });
+  const release = () => {
+    if (downAt && performance.now() - downAt > HOLD && listening?.button === button) stopListening();
+    downAt = 0;
+  };
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('contextmenu', (e) => e.preventDefault());
   button.onclick = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (e.detail !== 0) return;              // a pointer: handled on press and release
     if (listening?.button === button) { stopListening(); return; }
+    start();
+  };
+  const start = () => {
     stopListening();
     if (!canDictate()) {
       toast(window.isSecureContext
