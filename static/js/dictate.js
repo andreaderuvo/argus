@@ -177,6 +177,10 @@ const INSTALL = {
     t('Download the certificate below and open it: Keychain Access asks where to put it — choose “login”.'),
     t('In Keychain Access, double-click “Argus local authority”, open Trust and set “When using this certificate” to Always Trust. Close it and type your password.'),
     t('Chrome, Safari and argus-bridge’s window now trust the https address (restart Chrome if it was open).'),
+    // Keychain Access answers -25294 when its import lands on a keychain it cannot write (2026-12-15): the
+    // command line puts it in the login keychain and trusts it in one step, asking for the password once.
+    [t('If Keychain Access says “error -25294”, do it from Terminal instead (it asks for your password):'),
+      copyRow(t('in Terminal'), 'security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db ~/Downloads/argus-ca.crt')],
   ]),
   ios: () => steps([
     t('Open this page in Safari and download the certificate below; allow the download.'),

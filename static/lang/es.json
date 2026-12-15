@@ -2214,6 +2214,8 @@
   "Its private key never leaves this machine. The http address keeps working; argus-bridge keeps the address it was given.": "Su clave privada nunca sale de esta máquina. La dirección http sigue funcionando; argus-bridge conserva la dirección que se le dio.",
   "Microphone and https": "Micrófono y https",
   "Set it to Enabled, then press Relaunch at the bottom. Come back here: the microphone button works.": "Ponlo en Enabled y pulsa Relaunch abajo. Vuelve aquí: el botón del micrófono funciona.",
-  "This page may use the microphone: dictate with the microphone button beside the line box and on a terminal’s title bar.": "Esta página puede usar el micrófono: dicta con el botón del micrófono junto al cuadro de la línea y en la barra de título de un terminal."
+  "This page may use the microphone: dictate with the microphone button beside the line box and on a terminal’s title bar.": "Esta página puede usar el micrófono: dicta con el botón del micrófono junto al cuadro de la línea y en la barra de título de un terminal.",
+  "If Keychain Access says “error -25294”, do it from Terminal instead (it asks for your password):": "Si Acceso a Llaveros dice «error -25294», hazlo desde Terminal (pide tu contraseña):",
+  "in Terminal": "en Terminal"
  }
 }

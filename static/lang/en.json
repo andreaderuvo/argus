@@ -2214,6 +2214,8 @@
   "Its private key never leaves this machine. The http address keeps working; argus-bridge keeps the address it was given.": "Its private key never leaves this machine. The http address keeps working; argus-bridge keeps the address it was given.",
   "Microphone and https": "Microphone and https",
   "Set it to Enabled, then press Relaunch at the bottom. Come back here: the microphone button works.": "Set it to Enabled, then press Relaunch at the bottom. Come back here: the microphone button works.",
-  "This page may use the microphone: dictate with the microphone button beside the line box and on a terminal’s title bar.": "This page may use the microphone: dictate with the microphone button beside the line box and on a terminal’s title bar."
+  "This page may use the microphone: dictate with the microphone button beside the line box and on a terminal’s title bar.": "This page may use the microphone: dictate with the microphone button beside the line box and on a terminal’s title bar.",
+  "If Keychain Access says “error -25294”, do it from Terminal instead (it asks for your password):": "If Keychain Access says “error -25294”, do it from Terminal instead (it asks for your password):",
+  "in Terminal": "in Terminal"
  }
 }
