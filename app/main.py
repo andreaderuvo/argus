@@ -3940,7 +3940,7 @@ def main(argv: list[str] | None = None) -> int:
         print(url_for(host, port, cfg))
         # The https address beside it, by the machine's own name (the certificate names it, 127.0.0.1 is only here).
         if cfg.https_listen and not cfg.tls():
-            name = (preferred_first(reachable_addresses(), cfg.address) or [socket.getfqdn()])[0]
+            name = (preferred_first(reachable_addresses(), cfg.address) or [host])[0]
             print(f"https://{name}:{parse_listen(cfg.https_listen)[1]}/#token={cfg.token}")
         return 0
 
