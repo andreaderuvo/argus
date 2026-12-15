@@ -101,6 +101,38 @@ def test_a_session_started_elsewhere_can_be_renamed_and_killed(make_page, argus)
     eventually(lambda: argus.sessions() == [], what="the session to be gone")
 
 
+
+def test_a_shell_open_full_screen_can_be_renamed_from_its_header(make_page, argus):
+    """"In Sessions, if I open a shell I must be able to change its name": the pencil beside the
+    name in the header, and the terminal is attached again under the new name."""
+    argus.tmux("new-session", "-d", "-s", "openme", "-x", "80", "-y", "24")
+    page = make_page(route="#/term?s=openme")
+    page.wait("!document.getElementById('alt').hidden", what="the pencil in the header")
+    page.click("#alt")
+    page.wait("!!document.querySelector('dialog input')", what="the rename box")
+    assert page.eval("document.querySelector('dialog input').value") == "openme"
+    page.type("renamed-open")
+    page.key("Enter")
+    eventually(lambda: argus.sessions() == ["renamed-open"], what="tmux to have the new name")
+    page.wait("location.hash === '#/term?s=renamed-open' && document.getElementById('title').textContent === 'renamed-open'",
+              what="the screen to follow the new name")
+    # Leaving the terminal takes the pencil away again.
+    page.eval("location.hash = '#/sessions'")
+    page.wait("document.getElementById('alt').hidden", what="no pencil elsewhere")
+
+
+def test_on_a_phone_a_tap_on_the_open_shell_s_name_renames_it(make_page, argus):
+    from .cdp import PHONE
+    argus.tmux("new-session", "-d", "-s", "phoneme", "-x", "80", "-y", "24")
+    page = make_page(viewport=PHONE, route="#/term?s=phoneme")
+    page.wait("document.getElementById('title').textContent === 'phoneme'", what="the name in the header")
+    assert page.eval("getComputedStyle(document.getElementById('alt')).display") == "none", "no room for the pencil"
+    page.click("#title")
+    page.wait("!!document.querySelector('dialog input')", what="the rename box")
+    page.type("renamed-phone")
+    page.key("Enter")
+    eventually(lambda: argus.sessions() == ["renamed-phone"], what="tmux to have the new name")
+
 def test_cancelling_a_kill_kills_nothing(make_page, argus):
     argus.tmux("new-session", "-d", "-s", "keepme", "-x", "80", "-y", "24")
     page = make_page(route="#/sessions")

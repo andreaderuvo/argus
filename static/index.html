@@ -137,5 +137,54 @@
 <div id="keep" hidden></div>
 
 <script type="module" src="/app.js"></script>
+<!-- When Argus does not start. A module that fails to load or link (a file caught half-edited while the frontend
+     was being changed, a network that dropped one) stops every module, and the page stays an empty dark window.
+     In argus-bridge's window that was for good: an app window has no Reload of its own, and the ⌘R that
+     plumbing.js gives it never ran ("after changes the WebKit window stays black, even if I refresh",
+     2026-12-15). So, written here where nothing can stop it: ⌘R reloads; a page not up after 8 s reloads by
+     itself once, then says so with the error and a Reload button. -->
+<script>
+  (function () {
+    var said = '';
+    window.addEventListener('error', function (e) {
+      if (!window.__argusUp && !said) said = (e.message || (e.target && e.target.src) || '') + '';
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (window.__argusUp || !e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || (e.key || '').toLowerCase() !== 'r') return;
+      e.preventDefault();
+      location.reload();
+    }, true);
+    var KEY = 'argus.bootRetry';
+    setTimeout(function () {
+      if (window.__argusUp) { try { sessionStorage.removeItem(KEY); } catch (e) { /* none */ } return; }
+      var tries = 0;
+      try { tries = +(sessionStorage.getItem(KEY) || 0); sessionStorage.setItem(KEY, String(tries + 1)); } catch (e) { tries = 9; }
+      if (tries < 1) { location.reload(); return; }
+      // In the person's language: its catalogue read directly, the modules being what failed.
+      var lang = ((localStorage.getItem('argus.prefs') || '').match(/"lang":"(\w\w)/) || [])[1] || (navigator.language || 'en').slice(0, 2);
+      var W = ['Argus did not start.', 'Its files did not load.', 'Reload'];
+      var show = function () {
+        var box = document.createElement('div');
+        box.id = 'bootfail';
+        var h = document.createElement('p');
+        h.textContent = W[0];
+        var why = document.createElement('p');
+        why.className = 'bootwhy';
+        why.textContent = said || W[1];
+        var again = document.createElement('button');
+        again.type = 'button';
+        again.textContent = W[2];
+        again.onclick = function () { try { sessionStorage.removeItem(KEY); } catch (e) { /* none */ } location.reload(); };
+        box.append(h, why, again);
+        document.body.append(box);
+      };
+      if (!/^(it|es|fr)$/.test(lang)) { show(); return; }
+      fetch('/lang/' + lang + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) {
+        var got = (c && c.strings) || {};
+        W = W.map(function (w) { return got[w] || w; });
+      }).catch(function () { /* English */ }).then(show);
+    }, 8000);
+  })();
+</script>
 </body>
 </html>

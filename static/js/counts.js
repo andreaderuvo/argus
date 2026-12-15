@@ -90,6 +90,8 @@ export function applyAgentStates(states) {
     markOldCli(win, st);
   }
   for (const pill of document.querySelectorAll('.agentstate[data-session]')) paintState(pill, agentStates.get(pill.dataset.session));
+  for (const mark of document.querySelectorAll('.sessagent[data-session]')) paintAgentIcon(mark, agentStates.get(mark.dataset.session));
+  document.dispatchEvent(new Event('argus:agentstates'));
   for (const b of document.querySelectorAll('.restartagent[data-session]')) b.hidden = !agentStates.has(b.dataset.session);
   // A docked window's agent still says when it waits for you, on its chip in the dock.
   for (const chip of document.querySelectorAll('.dockchip[data-session]')) {
@@ -143,8 +145,8 @@ function markOldPlugin(win, st) {
 /** Which agent a window holds, and on which model and effort, beside its name: "an icon of the agent on the
  *  title bar, so one sees at a glance what is being used, which model and which effort" (2026-11-19). The model
  *  and effort are what its transcript says now (app/agentlook.py), so a /model inside the session shows too. */
-const AGENT_ICON = { claude: 'agentClaude', codex: 'agentCodex', gemini: 'agentGemini', agy: 'agentGemini', antigravity: 'agentGemini' };
-const AGENT_NAME = { claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini', agy: 'Antigravity', antigravity: 'Antigravity' };
+export const AGENT_ICON = { claude: 'agentClaude', codex: 'agentCodex', gemini: 'agentGemini', agy: 'agentGemini', antigravity: 'agentGemini' };
+export const AGENT_NAME = { claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini', agy: 'Antigravity', antigravity: 'Antigravity' };
 function markAgent(win, st) {
   const bar = win.querySelector('.winbar');
   if (!bar) return;
@@ -163,6 +165,22 @@ function markAgent(win, st) {
     .filter(Boolean).join(' · ');
   // Never a null among them: replaceChildren writes it out as the text "null" (seen beside a new Claude, 2026-11-23).
   mark.replaceChildren(...[icon(AGENT_ICON[st.agent]), words ? el('span', { className: 'agentwords', textContent: words }) : null].filter(Boolean));
+}
+
+/** Which agent a session runs, as its icon before the name on the Sessions screen: "in the list I would like
+ *  the agents' icons, to tell which agent it is" (2026-12-15). Model and effort on hover, as on a window. */
+export function paintAgentIcon(mark, st) {
+  const known = st?.agent && AGENT_ICON[st.agent];
+  mark.hidden = !known;
+  const key = known ? `${st.agent}|${st.model || ''}|${st.effort || ''}` : '';
+  if (mark.dataset.key === key) return;
+  mark.dataset.key = key;
+  mark.className = `sessagent${known ? ` ${st.agent}` : ''}`;
+  if (!known) { mark.replaceChildren(); mark.title = ''; return; }
+  mark.title = [AGENT_NAME[st.agent], st.model && t('model {model}', { model: st.model }), st.effort && t('effort {effort}', { effort: st.effort })]
+    .filter(Boolean).join(' · ');
+  mark.setAttribute('aria-label', AGENT_NAME[st.agent]);
+  mark.replaceChildren(icon(AGENT_ICON[st.agent]));
 }
 
 /** "Claude Code updated — restart" in a window's title bar, while its session still runs the version it

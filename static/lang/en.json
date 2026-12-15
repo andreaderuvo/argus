@@ -2157,6 +2157,11 @@
   "a short name (optional)": "a short name (optional)",
   "https://… the address": "https://… the address",
   "kept by {who}": "kept by {who}",
-  "what it is (optional)": "what it is (optional)"
+  "what it is (optional)": "what it is (optional)",
+  "Agents:": "Agents:",
+  "Show only the sessions running {agent}": "Show only the sessions running {agent}",
+  "Show only the sessions with no agent": "Show only the sessions with no agent",
+  "Argus did not start.": "Argus did not start.",
+  "Its files did not load.": "Its files did not load."
  }
 }

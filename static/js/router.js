@@ -93,9 +93,11 @@ export async function render() {
   bar.action.className = 'icon';
   bar.alt.hidden = true;
   bar.alt.onclick = null;
+  bar.alt.classList.remove('termrename');
   bar.where.hidden = true;
   bar.where.onclick = null;
   bar.title.onclick = null;
+  bar.title.ondblclick = null;
   view.style.overflow = '';
   view.innerHTML = '';
 

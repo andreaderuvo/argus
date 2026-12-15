@@ -1,6 +1,6 @@
 // <imports> generated from what this file uses; edit the code, not this list
 import { savePrefs } from '/js/core.js';
-import { agentStates, paintAllSeen, paintState, seeEverything } from '/js/counts.js';
+import { AGENT_ICON, AGENT_NAME, agentStates, paintAgentIcon, paintAllSeen, paintState, seeEverything } from '/js/counts.js';
 import { ask, confirmBox, copyPath, copyText, modal, popMenu, toast } from '/js/dialogs.js';
 import { el } from '/js/dom.js';
 import { fileIcon } from '/js/fileicons.js';
@@ -170,6 +170,9 @@ export async function screenSessions() {
     for (const n of team.nodes || []) if (n.session) teamOf.set(n.session, team.name);
   }
   let teamOnly = '';
+  // Which agent each session runs ('' for a shell), and the one the list is narrowed to — a chip each.
+  const agentOf = (one) => agentStates.get(one.name)?.agent || one.agent || '';
+  let agentOnly = prefs.sessionAgent ?? null;
 
   /* Starting one, from the screen that lists them.
    *
@@ -269,7 +272,7 @@ export async function screenSessions() {
     return [...list].sort((a, b) => (how === 'newest' ? at(b) - at(a) : at(a) - at(b)) || a.name.localeCompare(b.name));
   };
   const shownNow = () => sorted(sessions.filter((one) => (!needle || one.name.toLowerCase().includes(needle) || (one.note || '').toLowerCase().includes(needle))
-    && (!teamOnly || teamOf.get(one.name) === teamOnly)));
+    && (!teamOnly || teamOf.get(one.name) === teamOnly) && (agentOnly === null || agentOf(one) === agentOnly || !sessions.some((o) => agentOf(o) === agentOnly))));
   const sayPicked = () => {
     for (const name of [...picked]) if (!sessions.some((s) => s.name === name)) picked.delete(name);
     pickedSay.textContent = picked.size ? t('{n} selected', { n: picked.size }) : t('select sessions to end several at once');
@@ -338,6 +341,44 @@ export async function screenSessions() {
     }
     view.append(chips);
   }
+  /* By kind of agent: Claude Code, Codex, Gemini…, or the plain shells ("I must be able to filter the
+   *  sessions list by kind of agent too", 2026-12-15). Shown once there are two kinds; kept across visits. */
+  const kindChips = el('div', { className: 'sessteams sessagents', hidden: true });
+  let kindsSaid = '';
+  const paintKinds = () => {
+    const kinds = new Map();
+    for (const one of sessions) kinds.set(agentOf(one), (kinds.get(agentOf(one)) || 0) + 1);
+    const said = JSON.stringify([...kinds].sort()) + (agentOnly ?? '\u0000');
+    if (said === kindsSaid) return;
+    kindsSaid = said;
+    kindChips.hidden = kinds.size < 2;
+    kindChips.replaceChildren(el('span', { className: 'dim', textContent: t('Agents:') }));
+    const kindsInOrder = [...kinds.keys()].sort((a, b) => (a === '') - (b === '') || (AGENT_NAME[a] || a).localeCompare(AGENT_NAME[b] || b));
+    for (const kind of kindsInOrder) {
+      const word = kind ? AGENT_NAME[kind] || kind : t('Shell');
+      const chip = el('button', { className: `ghost inline sessteam${agentOnly === kind ? ' on' : ''}`, type: 'button',
+        title: kind ? t('Show only the sessions running {agent}', { agent: word }) : t('Show only the sessions with no agent') },
+      [kind && AGENT_ICON[kind] ? el('span', { className: `sessagent ${kind}` }, [icon(AGENT_ICON[kind])]) : null,
+        el('span', { textContent: `${word} (${kinds.get(kind)})` })].filter(Boolean));
+      chip.dataset.agent = kind;
+      chip.onclick = () => {
+        agentOnly = agentOnly === kind ? null : kind;
+        prefs.sessionAgent = agentOnly;
+        savePrefs();
+        paint();
+      };
+      kindChips.append(chip);
+    }
+  };
+  view.append(kindChips);
+  // The agents are known a moment after the list (the states' first reading): the chips and the filter follow.
+  const onStates = () => {
+    if (!kindChips.isConnected) { document.removeEventListener('argus:agentstates', onStates); return; }
+    const before = kindsSaid;
+    paintKinds();
+    if (agentOnly !== null && kindsSaid !== before) paint();
+  };
+  document.addEventListener('argus:agentstates', onStates);
   if (sessions.length > 1) bulk.append(order);
   if (sessions.length > 1) view.append(bulk);
   view.append(list);
@@ -348,8 +389,9 @@ export async function screenSessions() {
 
   function paint() {
   list.replaceChildren();
+  paintKinds();
   const showing = shownNow();
-  count.textContent = needle ? t('{n} of {total}', { n: showing.length, total: sessions.length }) : '';
+  count.textContent = needle || agentOnly !== null ? t('{n} of {total}', { n: showing.length, total: sessions.length }) : '';
   if (!showing.length) list.append(el('p', { className: 'empty', textContent: t('nothing matches {needle}', { needle }) }));
   sayPicked();
   for (const s of showing) {
@@ -378,10 +420,15 @@ export async function screenSessions() {
     const pill = el('span', { className: 'agentstate', hidden: true });
     pill.dataset.session = s.name;
     paintState(pill, agentStates.get(s.name) || (s.state ? { agent: s.agent, state: s.state, since: s.state_since } : null));
+    // Which agent it is, at a glance: its icon before the name, kept current with the pill.
+    const who = el('span', { className: 'sessagent', hidden: true });
+    who.dataset.session = s.name;
+    paintAgentIcon(who, agentStates.get(s.name) || (s.agent ? { agent: s.agent } : null));
     const row = el('a', { className: `row dir${running ? ' running' : ''}`, href: `#/term?s=${encodeURIComponent(s.name)}` }, [
       dot,
       el('span', { className: 'grow', title: s.created ? t('started {when}', { when: new Date(s.created * 1000).toLocaleString() }) : '' }, [
         el('span', { className: 'name' }, [
+          who,
           el('span', { textContent: s.name }),
           teamOf.get(s.name) ? el('span', { className: 'teambadge team', textContent: teamOf.get(s.name), title: t('a session of the team {team}', { team: teamOf.get(s.name) }) }) : null,
           isDormant(s) ? el('span', { className: 'teambadge asleep', textContent: t('asleep'), title: t('nothing has happened in it for {age} — a candidate to end', { age: duration(idle) }) }) : null,

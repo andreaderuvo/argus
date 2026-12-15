@@ -29,6 +29,9 @@ import { whatsNew } from '/js/whatsnew.js';
 import { loadLanguage, preferredLanguage, t } from '/js/words.js';
 // </imports>
 
+// Every module linked and ran: the watchdog in index.html stands down (it reloads a page that never started).
+window.__argusUp = true;
+
 /* -------------------------------------------------------------------- boot */
 
 // Read before anything registers: whether this page was already served by a worker.

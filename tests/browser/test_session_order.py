@@ -7,7 +7,7 @@ import time
 
 from .test_flows import eventually
 
-NAMES = "[...document.querySelectorAll('#view .row.dir .name > span:first-child')].map(n => n.textContent)"
+NAMES = "[...document.querySelectorAll('#view .row.dir .name > span:not(.sessagent)')].map(n => n.textContent)"
 
 
 def test_sessions_say_when_they_started_and_sort_by_it(make_page, argus):

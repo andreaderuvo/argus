@@ -2157,6 +2157,11 @@
   "a short name (optional)": "un nombre corto (opcional)",
   "https://… the address": "https://… la dirección",
   "kept by {who}": "guardado por {who}",
-  "what it is (optional)": "qué es (opcional)"
+  "what it is (optional)": "qué es (opcional)",
+  "Agents:": "Agentes:",
+  "Show only the sessions running {agent}": "Mostrar solo las sesiones con {agent}",
+  "Show only the sessions with no agent": "Mostrar solo las sesiones sin agente",
+  "Argus did not start.": "Argus no ha arrancado.",
+  "Its files did not load.": "Sus archivos no se han cargado."
  }
 }

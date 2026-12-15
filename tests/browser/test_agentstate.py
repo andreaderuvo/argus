@@ -8,6 +8,7 @@ import time
 import pytest
 
 from .cdp import DESKTOP, PHONE
+from .test_flows import eventually
 
 # Named `claude` and `codex` so the server recognises them as agents: one draws like a spinner
 # for a while and then goes quiet, the other asks something and waits from the start.
@@ -53,6 +54,40 @@ def test_the_sessions_screen_says_who_is_working_and_who_waits(make_page, argus,
     # And it follows the agent without a reload: the spinner stops, the row changes.
     page.wait(f"{pill('busy')}?.classList.contains('waiting')", timeout=30, what="busy to become waiting once it stops")
 
+
+
+def test_the_sessions_screen_shows_which_agent_each_session_runs(make_page, argus, tmp_path):
+    """Its icon before the name ("in the list I would like the agents' icons, to tell which agent it is"):
+    Claude's for the claude, Codex's for the codex, none for a plain shell."""
+    agents(tmp_path, argus, spin_for=2)
+    argus.tmux("new-session", "-d", "-s", "plain", "-x", "80", "-y", "20")
+    page = make_page(route="#/sessions")
+    mark = lambda n: f"document.querySelector('.sessagent[data-session={json.dumps(n)}]')"  # noqa: E731
+    page.wait(f"{mark('busy')}?.classList.contains('claude') && !{mark('busy')}.hidden", timeout=15, what="Claude's icon")
+    page.wait(f"{mark('asking')}?.classList.contains('codex') && !{mark('asking')}.hidden", timeout=15, what="Codex's icon")
+    assert page.eval(f"{mark('busy')}.querySelector('svg') !== null")
+    assert page.eval(f"{mark('busy')}.title").startswith("Claude Code")
+    # Before the name, on its line.
+    assert page.eval(f"{mark('asking')}.nextElementSibling.textContent") == "asking"
+    assert page.eval(f"{mark('plain')}.hidden")
+
+
+def test_the_sessions_list_filters_by_kind_of_agent(make_page, argus, tmp_path):
+    """"I must be able to filter the sessions list by kind of agent too": a chip per kind, the shells
+    included; pressed it narrows the list, pressed again everything is back, and it is kept."""
+    agents(tmp_path, argus, spin_for=2)
+    argus.tmux("new-session", "-d", "-s", "plain", "-x", "80", "-y", "20")
+    page = make_page(route="#/sessions")
+    rows = "[...document.querySelectorAll('.rowwrap.sess .row .name > span:not(.sessagent)')].map(n => n.textContent).sort().join()"
+    chip = lambda kind: f"document.querySelector('.sessagents .sessteam[data-agent={json.dumps(kind)}]')"  # noqa: E731
+    page.wait(f"{chip('codex')} && {chip('claude')} && {chip('')}", timeout=15, what="a chip per kind")
+    page.click(".sessagents .sessteam[data-agent='codex']")
+    page.wait(f"{rows} === 'asking'", what="Codex's sessions alone")
+    eventually(lambda: argus.api("/api/prefs")["prefs"].get("sessionAgent") == "codex", timeout=10, what="kept")
+    page.click(".sessagents .sessteam[data-agent='']")
+    page.wait(f"{rows} === 'plain'", what="the shells alone")
+    page.click(".sessagents .sessteam[data-agent='']")
+    page.wait(f"{rows} === 'asking,busy,plain'", what="everything again")
 
 def test_a_desk_window_shows_the_state_of_its_agent(make_page, argus, tmp_path):
     agents(tmp_path, argus, spin_for=60)

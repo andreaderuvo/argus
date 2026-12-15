@@ -3,7 +3,7 @@ import { FitAddon } from '/vendor/xterm-6.0.0/addon-fit.mjs';
 // <imports> generated from what this file uses; edit the code, not this list
 import { ring } from '/js/bells.js';
 import { savePrefs } from '/js/core.js';
-import { copyText, toast } from '/js/dialogs.js';
+import { ask, copyText, toast } from '/js/dialogs.js';
 import { el, enc } from '/js/dom.js';
 import { dropOnSession, takesDrops } from '/js/filerows.js';
 import { allVars, fillBaton, mark, markRe, situationOf, typeInto, valueFor } from '/js/handover.js';
@@ -11,7 +11,7 @@ import { icon } from '/js/icons.js';
 import { fixPhoneKeyboards } from '/js/imefix.js';
 import { joinRows } from '/js/linejoin.js';
 import { pointAt } from '/js/pointing.js';
-import { deskHome, getJSON, openFileRaw, postJSON, setTitle, withToken } from '/js/reconnect.js';
+import { deskHome, getJSON, openFileRaw, postJSON, renamedSession, setTitle, withToken } from '/js/reconnect.js';
 import { go } from '/js/router.js';
 import { openSignin, signinPort } from '/js/signin.js';
 import { bar, killLive, live, nav, prefs, server, setLive, token, view } from '/js/state.js';
@@ -1292,6 +1292,29 @@ function decorateTerm(name) {
   bar.action.title = t('Detach and close this terminal');
   bar.action.replaceChildren(icon('close'));
   bar.action.onclick = () => { killLive(); go('#/sessions'); };
+  // Renamed from where it is open ("in Sessions, if I open a shell I must be able to change its name",
+  // 2026-12-15): the pencil beside the name, or a double-click on the name.
+  bar.alt.hidden = false;
+  bar.alt.title = t('Rename…');
+  bar.alt.setAttribute('aria-label', t('Rename…'));
+  bar.alt.replaceChildren(icon('rename'));
+  bar.alt.onclick = () => renameOpenSession(name);
+  bar.alt.classList.add('termrename');
+  bar.title.ondblclick = () => renameOpenSession(name);
+  // A phone has no room for the pencil (the name shrank to "…n"): there a tap on the name renames.
+  bar.title.onclick = () => { if (matchMedia('(max-width: 559px)').matches) renameOpenSession(name); };
+}
+
+async function renameOpenSession(name) {
+  const to = (await ask(t('Rename session'), name, t('Rename')))?.trim();
+  if (!to || to === name) return;
+  try {
+    await postJSON('/api/tmux/rename', { name, to });
+    renamedSession(name, to);
+    toast(t('now called {name}', { name: to }));
+    // Attached again under its new name: the terminal's connection is to the name it had.
+    go(`#/term?s=${encodeURIComponent(to)}`);
+  } catch (e) { toast(e.message, true); }
 }
 
 export async function screenTerm(name) {
