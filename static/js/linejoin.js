@@ -44,7 +44,8 @@ export function brokenBetween(a, b, width, cols) {
   if (!tail || !ENDS_OPEN.test(upper)) return false;
   // "[the cards](http://…/7)." — a link its bracket has closed, a full stop perhaps after it: it ended.
   // Joined, it took the shell's prompt on the row below for its rest (CI, 2026-12-22).
-  if (/\)[.,;:!?]?$/.test(upper) && (tail[0].match(/\(/g) || []).length === (tail[0].match(/\)/g) || []).length) return false;
+  // Its `(` may be on the row before, wrapped by the terminal: what counts is that none is left open here.
+  if (/\)[.,;:!?]?$/.test(upper) && (tail[0].match(/\(/g) || []).length <= (tail[0].match(/\)/g) || []).length) return false;
   const lower = b.text.replace(/^\s+/, '');
   const head = lower.match(CARRIES_ON);
   if (!head) return false;

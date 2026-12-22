@@ -107,3 +107,13 @@ def test_hovering_the_second_half_finds_the_whole_line():
     assert got["first"] == 0 and got["last"] == 1 and got["text"].rstrip() == want
     start = got["text"].index("https://")
     assert got["cells"][start] == [0, 19] and got["cells"][got["text"].index("b/master")] == [1, 2]
+
+
+def test_a_wrapped_markdown_link_is_not_joined_to_the_prompt_below():
+    """CI, 2026-12-22: the terminal wrapped `3. See [the cards](http://…/cards/7).` by itself, so the row
+    holding its end has the `)` but not the `(`; the prompt below was read as the link's rest."""
+    line = "3. Look again at the list, then see [the cards](http://example.org/cmdbuild/cards/7)."
+    rows = [line[:COLS], pad(line[COLS:]), pad("runner@ip-10-0-142-98:/home/runner/work/argus/argus$")]
+    got = run(rows, 1, [False, True, False])
+    assert (got["first"], got["last"]) == (0, 1), got["text"]
+    assert got["text"].rstrip() == line

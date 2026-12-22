@@ -78,6 +78,7 @@ def test_https_is_turned_on_from_settings_and_offers_the_certificate(make_page, 
     port = free_port()
     page = make_page(route="#/settings?at=securemic")
     page.wait("!!document.getElementById('httpson')", what="the switch")
+    page.settle()            # Settings' other sections arrive late and move the switch (WebKit's CI clicked beside it)
     page.eval(f"document.getElementById('httpsport').value = '{port}'")
     page.click("#httpson")
     page.wait("!!document.querySelector('#securemic .micca')", timeout=30, what="the certificate to download")
