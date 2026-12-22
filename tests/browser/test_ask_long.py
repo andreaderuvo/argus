@@ -14,17 +14,37 @@ IN_SIGHT = (f"(() => {{ const r = {DO_IT}?.getBoundingClientRect(); return !!r &
             f"?.closest('button') === {DO_IT}; }})()")
 
 
-@pytest.mark.parametrize("size,zoom", [pytest.param(DESKTOP, 1, id="desktop"), pytest.param(DESKTOP, 2, id="desktop-zoomed"),
-                                       pytest.param(PHONE, 1, id="phone")])
-def test_do_it_is_in_sight_however_long_the_request(make_page, argus, size, zoom):
+# The browser's zoom at 200% is a window half as wide and half as tall in CSS pixels, at twice the density —
+# what the page sees. (CSS `zoom` on the root was measured differently by WebKit and Chromium.)
+ZOOMED = {**DESKTOP, "width": DESKTOP["width"] // 2, "height": DESKTOP["height"] // 2, "deviceScaleFactor": 2}
+
+
+@pytest.mark.parametrize("size", [pytest.param(DESKTOP, id="desktop"), pytest.param(ZOOMED, id="desktop-zoomed"),
+                                  pytest.param(PHONE, id="phone")])
+def test_do_it_is_in_sight_however_long_the_request(make_page, argus, size):
     said = argus.api("/api/ask", "POST", {"text": LONG, "options": ["Do it", "No"], "session": "agent-long"})
     try:
         page = make_page(viewport=size, route="#/files")
-        if zoom != 1:
-            page.eval(f"document.documentElement.style.zoom = '{zoom}'; 0")
         page.wait(f"!!{DO_IT}", timeout=15, what="the card")
         page.wait(IN_SIGHT, timeout=5, what="Do it on screen, not under other things")
         # And the words are all there, scrolling inside the card.
         assert page.eval("document.querySelector('.toast.askcard .askwords').scrollHeight > document.querySelector('.toast.askcard .askwords').clientHeight")
+    finally:
+        argus.api(f"/api/ask/{said['id']}/answer", "POST", {"answer": "No"})
+
+
+@pytest.mark.parametrize("size", [pytest.param(ZOOMED, id="zoomed"), pytest.param(PHONE, id="phone")])
+def test_a_new_version_does_not_cover_the_question(make_page, argus, size):
+    """2026-12-22: "A new version is ready", fixed at the bottom centre, sat on the card's Do it (seen in WebKit's CI)."""
+    said = argus.api("/api/ask", "POST", {"text": LONG, "options": ["Do it", "No"], "session": "agent-long"})
+    try:
+        page = make_page(viewport=size, route="#/files")
+        page.wait(f"!!{DO_IT}", timeout=15, what="the card")
+        page.eval("import('/js/dialogs.js').then((m) => m.updateBar(() => {})); 0")
+        page.wait("!!document.querySelector('#toasts > #update')", what="the update notice, in the stack")
+        page.wait(IN_SIGHT, timeout=5, what="Do it on screen, not under the update notice")
+        later = "[...document.querySelectorAll('#update button')].find(b => b.textContent === 'Later')"
+        assert page.eval(f"""(() => {{ const r = {later}.getBoundingClientRect();
+          return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === {later}; }})()"""), "and the notice is reachable too"
     finally:
         argus.api(f"/api/ask/{said['id']}/answer", "POST", {"answer": "No"})

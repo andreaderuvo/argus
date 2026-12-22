@@ -281,15 +281,18 @@ export function secureMicRows() {
       return;
     }
     const on = s.on && s.running;
-    const state = el('span', { className: `sw${on ? ' on' : ''}`, textContent: on ? t('ON') : t('OFF') });
+    // The switch is a button of its own and the port a field beside it: a field inside a button is not
+    // HTML, and WebKit (Safari) neither let the port be typed nor took the press.
+    const state = el('button', { type: 'button', className: `sw${on ? ' on' : ''}`, id: 'httpson', textContent: on ? t('ON') : t('OFF'), ariaPressed: String(on), title: t('Also on https') });
     const port = el('input', { type: 'number', className: 'linkbox httpsport', value: s.port || 8443, min: 1, max: 65535, id: 'httpsport', ariaLabel: t('Port') });
     port.addEventListener('click', (e) => e.stopPropagation());
-    const row = el('button', { className: 'row setting', type: 'button', id: 'httpson' }, [
+    const row = el('div', { className: 'row setting' }, [
       el('span', { className: 'grow' }, [el('span', { className: 'name', textContent: t('Also on https') }),
         el('span', { className: 'meta', textContent: t('a second address, beside this one, with a certificate of your own — this address keeps working') })]),
       el('span', { className: 'meta', textContent: t('Port') }), port, state]);
     row.onclick = async () => {
-      row.disabled = true;
+      if (state.disabled) return;
+      state.disabled = true;
       state.textContent = '…';
       try { await postJSON('/api/https', { on: !on, port: Number(port.value) || 8443 }); } catch (e) { toast(e.message, true); }
       paint();

@@ -11,7 +11,7 @@ import { loadAsks } from '/js/askcards.js';
 import { listenForBells, paintHush } from '/js/bells.js';
 import { markDrops, refreshLooks, syncPrefs, watchVitals } from '/js/core.js';
 import { AGENT_STATES_EVERY, SESSION_COUNT_EVERY, countNotes, countSessions, countTodo, readAgentStates } from '/js/counts.js';
-import { el } from '/js/dom.js';
+import { updateBar } from '/js/dialogs.js';
 import { loadFileIcons } from '/js/fileicons.js';
 import { icon } from '/js/icons.js';
 import { offerRealBrowser, offerTheAddress } from '/js/inapp.js';
@@ -84,15 +84,6 @@ function watchForUpdates(reg) {
   });
 }
 
-function updateBar(onAccept) {
-  if (document.getElementById('update')) return;
-  const bar = el('div', { id: 'update' }, [
-    el('span', { textContent: t('A new version is ready.') }),
-    el('button', { className: 'primary inline', textContent: t('Reload'), onclick: onAccept }),
-    el('button', { className: 'ghost', textContent: t('Later'), onclick: () => bar.remove() }),
-  ]);
-  document.body.append(bar);
-}
 
 applyTheme();
 for (const node of document.querySelectorAll('[data-icon]')) node.replaceChildren(icon(node.dataset.icon));

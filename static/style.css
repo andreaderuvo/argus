@@ -880,6 +880,9 @@ input.jfind:focus { border-color: var(--accent); outline: none; }
 }
 
 .sw.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+button.sw { background: none; cursor: pointer; min-height: 0; box-shadow: none; }
+button.sw.on { background: var(--accent); }
+button.sw:disabled { opacity: .6; cursor: progress; }
 
 button.stepper {
   flex: none;
@@ -1674,23 +1677,8 @@ video.scanner { width: 100%; border-radius: .6rem; background: #000; aspect-rati
 
 /* ---------- update prompt ---------- */
 
-#update {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--furniture) + .7rem);
-  transform: translateX(-50%);
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: .6rem;
-  max-width: calc(100vw - 1.6rem);
-  padding: .6rem .7rem .6rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: .7rem;
-  background: var(--panel);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, .5);
-  font-size: .85rem;
-}
+/* A toast of the stack (main.js updateBar), kept until answered. */
+#update { align-items: center; font-size: .85rem; }
 
 #update button { min-height: 34px; }
 
@@ -4082,7 +4070,7 @@ dialog.sheet.teamsheet { width: min(980px, 96vw); max-width: none; margin-top: m
 .toast.askcard { border: 1px solid var(--accent); background: var(--panel); color: var(--text); animation: toastin .18s ease-out; }
 .toast.askcard .askbuttons { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 .toast.askcard > .toasttext { display: flex; flex-direction: column; }
-.toast.askcard .askwords { display: block; max-height: min(45dvh, 22rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.toast.askcard .askwords { display: block; max-height: min(30dvh, 22rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .toast.askcard .askbuttons > .linkbox { flex: 1 1 10rem; min-width: 0; }
 .teamready { display: grid; gap: .35rem; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .6rem; }
 .teamreadyhead { margin: 0; font-weight: 600; font-size: .88rem; }
