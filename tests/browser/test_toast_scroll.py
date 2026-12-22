@@ -12,7 +12,9 @@ def test_a_stack_taller_than_the_screen_scrolls_and_the_size_is_a_setting(make_p
     long = "Validation 31 is fully read — " + "the matrix agrees with the reference on every locus checked. " * 6
     page.eval(f"import('/js/dialogs.js').then(m => {{ for (let i = 0; i < 10; i++) m.toast({long!r} + i); }})")
     stack = "document.getElementById('toasts')"
-    page.wait(f"{stack}?.children.length === 10", timeout=5, what="ten notifications")
+    # "A new version is ready" lives in the same stack (WebKit's runs see it, their profile spanning servers).
+    notes = f"[...({stack}?.children || [])].filter(n => n.id !== 'update')"
+    page.wait(f"{notes}.length === 10", timeout=5, what="ten notifications")
     fits = page.eval(f"(() => {{ const s = {stack}; const r = s.getBoundingClientRect(); return [s.scrollHeight > s.clientHeight, r.top >= 0, Math.round(s.scrollTop + s.clientHeight) >= s.scrollHeight - 2]; }})()")
     assert fits == [True, True, True], fits    # it scrolls, it stays on the screen, the newest is in view
     before = page.eval(f"{stack}.scrollTop")
@@ -30,7 +32,7 @@ def test_a_stack_taller_than_the_screen_scrolls_and_the_size_is_a_setting(make_p
         page.eval(f"{row}.click()")
     assert page.eval(f"{row}.querySelector('.sw').textContent") == "larger"
     eventually(lambda: page.eval(f"[...{stack}.children].some(n => n.textContent.includes('larger'))"), timeout=5, what="the sample")
-    assert page.eval(f"parseFloat(getComputedStyle([...{stack}.children].at(-1)).fontSize)") > normal * 1.2
+    assert page.eval(f"parseFloat(getComputedStyle([...{stack}.children].filter(n => n.id !== 'update').at(-1)).fontSize)") > normal * 1.2
 
 
 def test_every_notification_can_be_copied_in_one_press(make_page):
@@ -46,4 +48,4 @@ def test_every_notification_can_be_copied_in_one_press(make_page):
     if page.eval("window.__copied !== null"):
         assert page.eval("window.__copied") == "validation 31 is fully read"
     assert page.eval("!window.__opened"), "copying does not open the notification"
-    assert page.eval(f"{stack}.children.length") == 1, "nor closes it"
+    assert page.eval(f"[...{stack}.children].filter(n => n.id !== 'update').length") == 1, "nor closes it"
