@@ -107,3 +107,15 @@ def test_no_screen_is_wider_than_a_phone(make_page, argus, route):
     page.settle()
     said = page.eval(PAST_THE_EDGE)
     assert said["W"] == PHONE["width"] and said["page"] <= said["W"] and not said["out"], said
+
+
+@pytest.mark.parametrize("route", ["#/files", "#/preview?path={root}/script.py", "#/wall"])
+def test_a_new_version_waiting_still_fits_a_phone(make_page, argus, route):
+    """The header's ↻ (a new version is ready) takes full screen's place on a phone: the busiest header,
+    a document's, was already the phone's whole width (2026-12-22)."""
+    page = make_page(viewport=PHONE, route=route.format(root=argus.root))
+    page.settle()
+    page.eval("import('/js/dialogs.js').then((m) => m.updateBar(() => {})); 0")
+    page.wait("document.getElementById('updatenow').getBoundingClientRect().width > 0", what="the header's reload")
+    said = page.eval(PAST_THE_EDGE)
+    assert said["page"] <= said["W"] and not said["out"], said

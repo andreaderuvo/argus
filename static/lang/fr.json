@@ -13,7 +13,6 @@
   "A list": "Une liste",
   "A look:": "Un style :",
   "A new prompt in {group}": "Un nouveau prompt dans {group}",
-  "A new version is ready.": "Une nouvelle version est prête.",
   "A new workspace": "Un nouveau bureau",
   "A placeholder works here too — {folder}, {paper} — filled from this desk’s set.": "Une variable fonctionne aussi ici — {folder}, {paper} — remplie depuis l’ensemble de ce bureau.",
   "A prompt can also name one: {set.value} reaches into that set whatever the desk is using.": "Un prompt peut aussi en nommer un : {ensemble.valeur} puise dans cet ensemble, quel que soit celui du bureau.",
@@ -2220,6 +2219,7 @@
   "Dictate: hold and talk, or tap to start and tap to stop": "Dicter : maintenez et parlez, ou touchez pour commencer et touchez pour arrêter",
   "Nothing was heard: check the system lets the browser use the microphone (on a Mac: System Settings → Privacy & Security → Microphone), and which microphone is chosen": "Rien n’a été entendu : vérifiez que le système laisse le micro au navigateur (sur un Mac : Réglages Système → Confidentialité et sécurité → Micro) et quel micro est choisi",
   "as the browser: {lang}": "comme le navigateur : {lang}",
-  "The language you speak": "La langue que vous parlez"
+  "The language you speak": "La langue que vous parlez",
+  "A new version is ready: reload": "Une nouvelle version est prête : recharger"
  }
 }

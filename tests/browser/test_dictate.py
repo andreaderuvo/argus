@@ -50,7 +50,6 @@ def test_a_terminal_window_gets_a_microphone_where_the_page_can_dictate(make_pag
     mic = "document.querySelector('.win[data-session=\"speakwin\"] > .dictate.micfloat')"
     page.wait(f"!!{mic}", timeout=15, what="the round microphone over the terminal")
     # Floating in the window's lower right corner, in sight and on top: never folded under the ⋮.
-    page.eval("document.getElementById('update')?.remove(); 0")   # "a new version" (WebKit's runs), answered Later
     assert page.eval(f"""(() => {{ const m = {mic}.getBoundingClientRect(), w = {mic}.closest('.win').getBoundingClientRect();
       return m.width >= 36 && w.right - m.right < 40 && w.bottom - m.bottom < 40
         && document.elementFromPoint(m.left + m.width / 2, m.top + m.height / 2)?.closest('.dictate') === {mic}; }})()""")

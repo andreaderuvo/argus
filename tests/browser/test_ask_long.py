@@ -34,17 +34,20 @@ def test_do_it_is_in_sight_however_long_the_request(make_page, argus, size):
 
 
 @pytest.mark.parametrize("size", [pytest.param(ZOOMED, id="zoomed"), pytest.param(PHONE, id="phone")])
-def test_a_new_version_does_not_cover_the_question(make_page, argus, size):
-    """2026-12-22: "A new version is ready", fixed at the bottom centre, sat on the card's Do it (seen in WebKit's CI)."""
+def test_a_new_version_covers_nothing(make_page, argus, size):
+    """2026-12-22: "A new version is ready", a notice over the page, sat on the card's Do it and on the team
+    editor's Save (seen in WebKit's CI). Now it is the header's ↻, and a press reloads."""
     said = argus.api("/api/ask", "POST", {"text": LONG, "options": ["Do it", "No"], "session": "agent-long"})
     try:
         page = make_page(viewport=size, route="#/files")
         page.wait(f"!!{DO_IT}", timeout=15, what="the card")
-        page.eval("import('/js/dialogs.js').then((m) => m.updateBar(() => {})); 0")
-        page.wait("!!document.querySelector('#toasts > #update')", what="the update notice, in the stack")
-        page.wait(IN_SIGHT, timeout=5, what="Do it on screen, not under the update notice")
-        later = "[...document.querySelectorAll('#update button')].find(b => b.textContent === 'Later')"
-        assert page.eval(f"""(() => {{ const r = {later}.getBoundingClientRect();
-          return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === {later}; }})()"""), "and the notice is reachable too"
+        page.eval("window.__took = 0; import('/js/dialogs.js').then((m) => m.updateBar(() => { window.__took++; })); 0")
+        button = "document.getElementById('updatenow')"
+        page.wait(f"!!{button} && !{button}.hidden && {button}.getBoundingClientRect().width > 0", what="the header's reload")
+        assert page.eval(f"{button}.closest('#bar') !== null && {button}.getBoundingClientRect().right <= innerWidth")
+        assert page.eval(f"{button}.title") == "A new version is ready: reload"
+        page.wait(IN_SIGHT, timeout=5, what="Do it on screen")
+        page.click_at(*page._center(button))
+        page.wait("window.__took === 1", what="the press takes the new version")
     finally:
         argus.api(f"/api/ask/{said['id']}/answer", "POST", {"answer": "No"})

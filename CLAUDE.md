@@ -503,7 +503,9 @@ Rules the tests enforce (`tests/test_modules.py`), each learnt the hard way duri
 - **Markdown** is escaped *before* `marked` parses it, and surviving links/images are
   re-checked — a hostile `.md` must not run script in a page holding the token.
 - **Service worker** waits rather than calling `skipWaiting()`, so an update is announced
-  and applied on request instead of reloading under someone's fingers. It only registers
+  and applied on request instead of reloading under someone's fingers. The announcement is the header's
+  ↻ (`#updatenow`, dialogs.js `updateBar`), never a notice over the page: as one it sat on an agent's
+  Do it and the team editor's Save (2026-12-22). On a phone it takes full screen's place. It only registers
   in a secure context: over plain http to a LAN address there is no worker and no install.
 
 ## Performance (the pass of 2026-10-14)

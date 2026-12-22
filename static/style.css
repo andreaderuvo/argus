@@ -1677,8 +1677,8 @@ video.scanner { width: 100%; border-radius: .6rem; background: #000; aspect-rati
 
 /* ---------- update prompt ---------- */
 
-/* A toast of the stack (main.js updateBar), kept until answered. */
-#update { align-items: center; font-size: .85rem; }
+/* The header's ↻ when a new version is ready (dialogs.js updateBar). */
+#updatenow { color: var(--accent); }
 
 #update button { min-height: 34px; }
 
@@ -2498,6 +2498,8 @@ input.groupbox:focus { border-style: solid; border-color: var(--accent); color: 
   #bar #vitals:not(.warning):not(.critical) { display: none !important; }
   /* Silence is also in Settings → Interruptions; the button stays only while Argus is silenced, so it is never forgotten. */
   #bar #hush:not(.on) { display: none !important; }
+  /* A new version waiting takes the place of full screen, for the one press it lasts. */
+  #bar:has(#updatenow:not([hidden])) #fullscreen { display: none !important; }
 }
 /* 42px, and allowed to give up to 6 of them: the same header measured 360px here and 362px on
    GitHub's runners, whose fonts are a little wider. A fixed width made the fit a matter of fonts. */

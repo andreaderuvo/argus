@@ -307,7 +307,7 @@ export function toast(message, bad = false, onTap = null, lasts = null) {
   stack.append(box);
   // At most twelve passing messages at once (the stack scrolls), the oldest first; a question waiting for an answer
   // (askcards.js) never counts and is never pushed out.
-  const passing = [...stack.children].filter((n) => !n.classList.contains('askcard') && n.id !== 'update');
+  const passing = [...stack.children].filter((n) => !n.classList.contains('askcard'));
   for (const old of passing.slice(0, Math.max(0, passing.length - 12))) old.remove();
   // The newest in view when the stack scrolls.
   if (stack.scrollHeight > stack.clientHeight) stack.scrollTop = stack.scrollHeight;
@@ -380,15 +380,10 @@ export function popMenu(x, y, items, title = '') {
   return { close };
 }
 
-/** "A new version is ready": Reload or Later, kept in the stack until answered. */
+/** "A new version is ready": the header's ↻ shows, and a press takes it. Left alone, it waits there. */
 export function updateBar(onAccept) {
-  if (document.getElementById('update')) return;
-  // In the toasts' stack, not over the page's centre: fixed there, it sat on an agent's question and
-  // covered its Do it on a narrow or zoomed screen (2026-12-22). Stacked, the two never overlap.
-  const bar = el('div', { id: 'update', className: 'toast' }, [
-    el('span', { textContent: t('A new version is ready.') }),
-    el('button', { className: 'primary inline', textContent: t('Reload'), onclick: onAccept }),
-    el('button', { className: 'ghost', textContent: t('Later'), onclick: () => bar.remove() }),
-  ]);
-  toastStack().append(bar);
+  const b = document.getElementById('updatenow');
+  if (!b) return;
+  b.onclick = onAccept;
+  b.hidden = false;
 }

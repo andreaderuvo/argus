@@ -48,6 +48,7 @@ export function translateMarkup() {
   name(bar.find, t('Find anything'), `${t('Find anything')} (${prettyKey(ON_MAC ? 'meta+k' : 'ctrl+k')})`);
   name(bar.hush, t('Silence Argus'));
   paintHush();
+  name(document.getElementById('updatenow'), t('A new version is ready: reload'));
   name(bar.about, t('Argus on GitHub'));
   name(bar.settings, t('Settings'));
   name(railToggle, t('Wider or narrower'), null);

@@ -45,8 +45,8 @@ def test_a_link_with_an_aside_below_it_and_a_markdown_link_are_caught_as_they_ar
     width and its blanks came between a URL and its wrapped rest; a URL with "(user …)" below it could
     be joined into `…/cards(user`; and `[text](http://…)` was not a link."""
     script = tmp_path / "say.sh"
-    script.write_text("printf '2. Open http://gtc-gpu1.izs.intra:59020/cmdbuild/ui/#classes/v_submission_sent/cards\\n'\n"
-                      "printf '   (user efsa.local / the password)\\n'\n"
+    script.write_text("printf '2. Open http://lims-1.example.com:59020/cmdbuild/ui/#classes/v_submission_sent/cards\\n'\n"
+                      "printf '   (user labs.local / the password)\\n'\n"
                       "printf '3. See [the cards](http://example.org/cmdbuild/cards/7).\\n'\n")
     argus.tmux("new-session", "-d", "-s", "cards", "-x", "100", "-y", "20")
     argus.api("/api/prefs", "PATCH", {"changes": {"ws": 1, "wsSeq": 1, "workspaces": [
@@ -61,7 +61,7 @@ def test_a_link_with_an_aside_below_it_and_a_markdown_link_are_caught_as_they_ar
             return [x["text"] for x in argus.api("/api/prefs")["prefs"].get("links.1") or []]
         eventually(lambda: "http://example.org/cmdbuild/cards/7" in caught(), timeout=20, what="the Markdown link")
         # Printed once the pane was made narrower than it was: the rows keep their old width.
-        eventually(lambda: "http://gtc-gpu1.izs.intra:59020/cmdbuild/ui/#classes/v_submission_sent/cards" in caught(),
+        eventually(lambda: "http://lims-1.example.com:59020/cmdbuild/ui/#classes/v_submission_sent/cards" in caught(),
                    timeout=10, what="the URL with the aside below it")
         assert not any("(user" in x for x in caught()), caught()
     finally:
