@@ -3040,7 +3040,8 @@ def create_app(cfg: Config) -> FastAPI:
         running = getattr(request.app.state, "build", None)
         said["build"] = running
         disk = await asyncio.to_thread(build.on_disk) if running else ""
-        said["pulled"] = bool(running and disk and disk != running["commit"])
+        # Only when what changed is the server's own code: the page's files arrive with a reload.
+        said["pulled"] = bool(running and disk) and await asyncio.to_thread(build.needs_restart, running["commit"], disk)
         # Copies of argus-say & co. made by hand, which a pull does not update (toolcopies.py).
         said["old_tools"] = await asyncio.to_thread(toolcopies.stale_copies)
         return said

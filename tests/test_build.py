@@ -32,3 +32,25 @@ def test_without_git_the_commit_comes_from_the_image(monkeypatch, tmp_path):
     assert build.read()["short"] == "abcdef1"
     monkeypatch.delenv("ARGUS_COMMIT")
     assert build.read() is None
+
+
+def test_only_a_change_to_the_server_code_asks_for_a_restart():
+    """2026-12-22: commits touching only static/ said "restart Argus to run it" — a reload was enough."""
+    import subprocess
+    log = subprocess.run(["git", "-C", str(build.ROOT), "log", "--format=%H", "-200"], capture_output=True, text=True).stdout.split()
+    def touched(a, b):
+        return subprocess.run(["git", "-C", str(build.ROOT), "diff", "--name-only", a, b], capture_output=True, text=True).stdout.split()
+    page = server = None
+    for newer, older in zip(log, log[1:]):
+        files = touched(older, newer)
+        if files and not any(f.startswith("app/") for f in files) and page is None:
+            page = (older, newer)
+        if any(f.startswith("app/") for f in files) and server is None:
+            server = (older, newer)
+    if not (page and server):
+        import pytest
+        pytest.skip("a shallow clone (CI) has no history to compare")
+    assert build.needs_restart(*page) is False
+    assert build.needs_restart(*server) is True
+    assert build.needs_restart(log[0], log[0]) is False
+    assert build.needs_restart("f" * 40, log[0]) is True, "a commit git does not know: say restart"

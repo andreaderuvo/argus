@@ -46,3 +46,22 @@ def read() -> dict | None:
 def on_disk() -> str:
     """The commit the checkout is at now — different from the running one after a pull."""
     return _git("rev-parse", "HEAD") if (ROOT / ".git").exists() else ""
+
+
+# What a running server holds in memory: its Python. The page's files (static/) are read from disk
+# at every request, the commands (tools/, plugin/) run afresh each time, docs and tests are not run.
+SERVER_CODE = ("app",)
+
+
+def needs_restart(running: str, disk: str) -> bool:
+    """Whether the commits between the running build and the checkout changed the server's code.
+    A pull of the page alone arrives with a reload: saying "restart" for it was a false alarm. When
+    git cannot tell (a commit it does not have), it says yes."""
+    if not running or not disk or running == disk:
+        return False
+    try:
+        done = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", running, disk, "--", *SERVER_CODE],
+                              capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.SubprocessError):
+        return True
+    return done.returncode != 0 or bool(done.stdout.strip())
